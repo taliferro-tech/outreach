@@ -76,6 +76,18 @@ function hasReadableText ( el: Element ): boolean {
   return !!( el.textContent || '' ).replace( /[\s ]/g, '' );
 }
 
+/**
+ * Links the backend swaps for real URLs at send time (signature "Talk to me
+ * about this email" button, unsubscribe). In a preview they'd open
+ * outreach.16ahead.com/maya-session-link, a 404, so they stay as plain text.
+ */
+const PLACEHOLDER_HREF = /^(maya-session-link|taliferro-tech-unsubscribe)$/i;
+
+/** String form, for previews that go through Angular's own sanitizer instead. */
+export function unlinkPlaceholders ( html: string ): string {
+  return String( html || '' ).replace( /\shref\s*=\s*(["'])(maya-session-link|taliferro-tech-unsubscribe)\1/gi, '' );
+}
+
 const DROP = 'script, noscript, iframe, frame, frameset, object, embed, applet, form, base, meta, link:not([rel~="stylesheet"]), title';
 
 /** Nothing that runs, submits or navigates; inline styles stay. */
@@ -85,6 +97,10 @@ export function scrubDocument ( doc: Document ): void {
     for ( const attr of Array.from( element.attributes ) ) {
       const name = attr.name.toLowerCase();
       const value = attr.value.trim().toLowerCase();
+      if ( name === 'href' && PLACEHOLDER_HREF.test( attr.value.trim() ) ) {
+        element.removeAttribute( attr.name );
+        continue;
+      }
       if ( name.startsWith( 'on' ) || ( ['href', 'src', 'action', 'formaction', 'xlink:href'].includes( name ) && /^(javascript|vbscript|data:text\/html)/.test( value ) ) ) {
         element.removeAttribute( attr.name );
       }

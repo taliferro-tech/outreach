@@ -13,6 +13,7 @@ import { PreloaderComponent } from '../../shared/preloader/preloader.component';
 import { MailToast, MailToastComponent } from '../../shared/mail/mail-toast.component';
 import { countdownLabel, sendTimeLabel } from '../../shared/mail/mail-time.util';
 import { stripAiFooter } from '../../shared/mail/ai-footer.util';
+import { unlinkPlaceholders } from '../../shared/utils/email-html.util';
 
 interface OutboxRow {
   thread: MomentumThread;
@@ -22,6 +23,8 @@ interface OutboxRow {
   subject: string;
   origin: string;
   body: string;
+  /** Display copy of body: send-time placeholder links unlinked (body itself goes back to the composer untouched). */
+  bodyHtml: string;
   sending: boolean;
   countdown: string;
   when: string;
@@ -117,6 +120,7 @@ export class OutboxComponent implements OnInit, OnDestroy {
       subject: String( thread.draftSubject || thread.lastSubject || '' ).trim() || '(no subject)',
       origin: `${ touches > 1 ? 'Follow-up' : 'First email' } · you approved it`,
       body: stripAiFooter( String( thread.draftBody || '' ) ),
+      bodyHtml: unlinkPlaceholders( stripAiFooter( String( thread.draftBody || '' ) ) ),
       sending: thread.queueState === 'sending' || this.working.get( id ) === 'now',
       countdown: known ? countdownLabel( at ) : 'Soon',
       when: known ? sendTimeLabel( at ) : 'During business hours',

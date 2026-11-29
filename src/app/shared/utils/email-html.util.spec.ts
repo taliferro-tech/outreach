@@ -1,4 +1,4 @@
-import { scrubEmailHtml } from './email-html.util';
+import { scrubEmailHtml, unlinkPlaceholders } from './email-html.util';
 
 describe( 'scrubEmailHtml (Drafts preview, 2026-11-04)', () => {
   it( 'keeps inline styles, so the signature looks as it will when sent', () => {
@@ -20,5 +20,24 @@ describe( 'scrubEmailHtml (Drafts preview, 2026-11-04)', () => {
   it( 'nothing in, nothing out', () => {
     expect( scrubEmailHtml( '' ) ).toBe( '' );
     expect( scrubEmailHtml( null ) ).toBe( '' );
+  } );
+} );
+
+describe( 'send-time placeholder links in previews (2026-11-29)', () => {
+  const signature = '<p>Hi</p><a href="maya-session-link" style="color:#fff">Talk to me about this email</a> <a href="taliferro-tech-unsubscribe">Unsubscribe</a> <a href="https://16ahead.com">16Ahead</a>';
+
+  it( 'Drafts preview keeps the button text but not the 404 link', () => {
+    const out = scrubEmailHtml( signature );
+    expect( out ).toContain( 'Talk to me about this email' );
+    expect( out ).not.toContain( 'maya-session-link' );
+    expect( out ).not.toContain( 'taliferro-tech-unsubscribe' );
+    expect( out ).toContain( 'href="https://16ahead.com"' );
+  } );
+
+  it( 'Outbox preview string form does the same', () => {
+    const out = unlinkPlaceholders( signature );
+    expect( out ).not.toContain( 'maya-session-link' );
+    expect( out ).toContain( 'style="color:#fff"' );
+    expect( out ).toContain( 'href="https://16ahead.com"' );
   } );
 } );

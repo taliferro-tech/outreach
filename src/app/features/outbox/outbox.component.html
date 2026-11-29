@@ -41,7 +41,7 @@
       </button>
 
       <div class="outbox__detail" *ngIf="openId === row.id">
-        <div class="outbox__body" [innerHTML]="row.body || '<p>(no message)</p>'"></div>
+        <div class="outbox__body" [innerHTML]="row.bodyHtml || '<p>(no message)</p>'"></div>
         <p class="muted outbox__note">{{ timingNote(row) }}</p>
         <p class="error" *ngIf="rowError.get(row.id) as err">{{ err }}</p>
         <div class="outbox__actions">
