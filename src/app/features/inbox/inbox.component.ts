@@ -5,6 +5,7 @@ import { Subscription, filter } from 'rxjs';
 
 import { LoggerService } from '../../services/logger.service';
 import { MailboxAccessService } from '../../services/mailbox-access.service';
+import { PreloaderComponent } from '../../shared/preloader/preloader.component';
 import { InboxCategory, InboxCategoryColor, MailboxAttachment, MailboxConfigSummary, MailboxMessageDetail, MailboxMessageListItem } from '../../services/outreach-api.service';
 import { OutreachAuthService } from '../../services/outreach-auth.service';
 import { OutreachDataService } from '../../services/outreach-data.service';
@@ -67,7 +68,7 @@ const letters = ( count: number ) => count === 1 ? '1 letter' : `${ count } lett
 @Component( {
   selector: 'app-inbox',
   standalone: true,
-  imports: [FormsModule, RouterLink, WriteActionDirective, BrowseNoticeComponent, InboxIconComponent, InboxRowComponent, InboxLetterComponent, InboxCategoryMenuComponent],
+  imports: [FormsModule, RouterLink, PreloaderComponent, WriteActionDirective, BrowseNoticeComponent, InboxIconComponent, InboxRowComponent, InboxLetterComponent, InboxCategoryMenuComponent],
   providers: [MailboxAccessService],
   templateUrl: './inbox.component.html',
   styleUrl: './inbox.component.css',
@@ -184,6 +185,11 @@ export class InboxComponent implements OnInit, OnDestroy {
 
   get loading (): boolean {
     return this.mailbox.loadingMailboxes || ( this.mailbox.loadingMailboxMessages && !this.mailbox.mailboxMessages.length );
+  }
+
+  /** The inbox being loaded, so a switch says which one ("Loading info@taliferro.com…"). */
+  get loadingAddress (): string {
+    return this.mailbox.connectedMailbox?.emailAddress || '';
   }
 
   get dayKey (): string {

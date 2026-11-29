@@ -159,6 +159,9 @@ export class MailboxAccessService {
     this.hydrateMailboxForm(mailbox);
     this.selectedMailboxMessage = null;
     this.mailboxReplyDraft = this.createMailboxReplyDraft();
+    // Clear the old inbox's letters so the loader shows: they stayed on screen
+    // under the new address for up to a minute (Ty, 2026-11-29).
+    this.mailboxMessages = [];
     this.loadMailboxMessages(mailbox.id);
   }
 
@@ -343,6 +346,8 @@ export class MailboxAccessService {
       .pipe(take(1))
       .subscribe({
         next: (response) => {
+          // Switched to another inbox while this one loaded: its letters don't belong on screen.
+          if (this.connectedMailbox?.id && this.connectedMailbox.id !== mailboxId) return;
           this.loadingMailboxMessages = false;
           this.mailboxMessages = Array.isArray(response?.data) ? response.data : [];
           if (this.mailboxMessages.length === 0) {
@@ -352,6 +357,7 @@ export class MailboxAccessService {
           }
         },
         error: (error) => {
+          if (this.connectedMailbox?.id && this.connectedMailbox.id !== mailboxId) return;
           this.loadingMailboxMessages = false;
           this.logger.error('Unable to load mailbox messages:', error);
           this.mailboxSyncStatus = error?.error?.message || 'Unable to load recent inbox messages.';

@@ -38,7 +38,8 @@
   </header>
 
   @if (loading) {
-    <div class="sheet sheet--note"><p>Loading your inbox…</p></div>
+    <div class="sheet sheet--note"><p>Loading {{ loadingAddress || 'your inbox' }}…</p></div>
+    <app-preloader [isLoading]="true" [message]="'Loading ' + (loadingAddress || 'your inbox') + '…'" [autoHideAfterMs]="null"></app-preloader>
   } @else if (!mailbox.connectedMailbox) {
     <div class="sheet sheet--note">
       <h2>Connect your inbox to see replies here</h2>
