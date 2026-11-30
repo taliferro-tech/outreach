@@ -111,6 +111,12 @@ export class SentService {
     return response.data;
   }
 
+  /** "Before you follow up" for one sent email: company, Catalyst's relationship tip, next step (sentEmailTip.service.js). */
+  async getTip ( id: string ): Promise<SentTip> {
+    const response = await firstValueFrom( this.http.get<{ data: SentTip; }>( `${ environment.backendURL }/outreach/sent-emails/${ encodeURIComponent( id ) }/tip` ) );
+    return response.data;
+  }
+
   /** The whole range in one call (GET /outreach/sent-emails, Ty 2026-11-12): paging
    *  /outreach/emails ten times in a row took over a minute. */
   private async loadEmails ( since: number ): Promise<Email[]> {
@@ -134,6 +140,16 @@ export interface SentLetter {
   opened: boolean;
   clicks: number;
   contact: { firstName: string; lastName: string; name: string; email: string; company: string; phone: string; };
+}
+
+/** GET /outreach/sent-emails/:id/tip. `companyGuessed`: named from the email's domain. */
+export interface SentTip {
+  contactId: string;
+  company: string;
+  companyGuessed: boolean;
+  tip: string;
+  action: string;
+  task: string;
 }
 
 export function sentDate ( email: Email ): Date | null {

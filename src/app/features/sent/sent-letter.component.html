@@ -16,6 +16,32 @@
 
     <h1 class="subject">{{ subject }}</h1>
 
+    <section class="before" data-cy="sent-before" aria-label="Before you follow up">
+      <h2 class="before__title">Before you follow up</h2>
+      @if (company) {
+        <p class="before__line"><span class="before__label">Company</span><tt-contact kind="company" [value]="company"></tt-contact>@if (companyGuessed) { <span class="before__note">from their email address</span> }</p>
+      }
+      <p class="before__line"><span class="before__label">Next step</span>{{ nextStep }}</p>
+      @if (tip?.tip) {
+        <p class="before__line"><span class="before__label">Relationship tip</span>{{ tip?.tip }}</p>
+      } @else if (tipLoading) {
+        <p class="before__line before__muted"><span class="before__label">Relationship tip</span>Thinking about {{ firstName || 'them' }}…</p>
+      }
+      <div class="before__actions">
+        @if (contactId) {
+          @switch (followUp) {
+            @case ('drafting') { <span class="drafting"><span class="spinner" aria-hidden="true"></span>The Marketing Assistant is drafting…</span> }
+            @case ('ready') { <a class="ready" routerLink="/drafts">Follow-up ready in Drafts →</a> }
+            @default { <button type="button" class="pill pill--primary" appWriteAction="have the Marketing Assistant draft a follow-up" (click)="follow()" data-cy="sent-letter-follow-up">Have the Marketing Assistant draft a follow-up</button> }
+          }
+          @if (added) { <span class="before__note">Added to Network.</span> }
+        } @else if (!tipLoading && email) {
+          <button type="button" class="pill pill--quiet" appWriteAction="add them to Network" [disabled]="adding" (click)="addToNetwork()" data-cy="sent-letter-add">{{ adding ? 'Adding…' : addLabel }}</button>
+          @if (addError) { <span class="error">{{ addError }}</span> }
+        }
+      </div>
+    </section>
+
     @if (error) {
       <p class="error" role="alert">{{ error }}</p>
     } @else if (loading) {
@@ -32,14 +58,5 @@
       </div>
     }
 
-    @if (row?.contactId) {
-      <footer class="actions">
-        @switch (followUp) {
-          @case ('drafting') { <span class="drafting"><span class="spinner" aria-hidden="true"></span>The Marketing Assistant is drafting…</span> }
-          @case ('ready') { <a class="ready" routerLink="/drafts">Follow-up ready in Drafts →</a> }
-          @default { <button type="button" class="pill pill--primary" appWriteAction="have the Marketing Assistant draft a follow-up" (click)="follow()" data-cy="sent-letter-follow-up">Have the Marketing Assistant draft a follow-up</button> }
-        }
-      </footer>
-    }
   </article>
 </div>

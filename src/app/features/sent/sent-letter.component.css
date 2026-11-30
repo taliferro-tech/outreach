@@ -16,7 +16,15 @@ button { font: inherit; border: 0; cursor: pointer; }
 .body p { margin: 0 0 14px; font-size: 16px; line-height: 1.6; white-space: pre-wrap; }
 .loading { color: var(--muted); margin: 0; }
 .error { color: var(--t-pink-fg); font-weight: 600; margin: 0; }
-.actions { display: flex; padding-top: 8px; }
+.before { display: flex; flex-direction: column; gap: 10px; padding: 20px 24px; border-radius: 20px; background: var(--surface); }
+.before__title { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.before__line { margin: 0; font-size: 15px; line-height: 1.5; }
+.before__label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+.before__muted { color: var(--muted); }
+.before__note { margin-left: 8px; font-size: 13px; color: var(--muted); }
+.before__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 4px; }
+.pill--quiet { background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--surface2); }
+.pill:disabled { opacity: .6; cursor: default; }
 .pill { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; font: 700 15px var(--font); cursor: pointer; }
 .pill--primary { background: var(--blue); color: #fff; }
 .pill--primary:hover { background: #1d4fd6; }
