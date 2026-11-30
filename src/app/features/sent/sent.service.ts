@@ -105,6 +105,12 @@ export class SentService {
     await firstValueFrom( this.http.post( `${ environment.backendURL }/outreach/momentum-threads/draft-assist`, { contactId, purpose: 'follow_up' }, { headers } ) );
   }
 
+  /** One sent email to read (GET /outreach/sent-emails/:id, Ty 2026-11-29). */
+  async getEmail ( id: string ): Promise<SentLetter> {
+    const response = await firstValueFrom( this.http.get<{ data: SentLetter; }>( `${ environment.backendURL }/outreach/sent-emails/${ encodeURIComponent( id ) }` ) );
+    return response.data;
+  }
+
   /** The whole range in one call (GET /outreach/sent-emails, Ty 2026-11-12): paging
    *  /outreach/emails ten times in a row took over a minute. */
   private async loadEmails ( since: number ): Promise<Email[]> {
@@ -112,6 +118,22 @@ export class SentService {
     const response = await firstValueFrom( this.http.get<{ data?: { records?: Email[]; }; }>( `${ environment.backendURL }/outreach/sent-emails`, { params: { days: String( days ) } } ) );
     return response?.data?.records || [];
   }
+}
+
+/** A sent email as it went out, with who it went to (email.service.js getSentEmail). */
+export interface SentLetter {
+  id: string;
+  contactId: string;
+  to: string;
+  from: string;
+  fromName: string;
+  subject: string;
+  html: string;
+  text: string;
+  date: string | null;
+  opened: boolean;
+  clicks: number;
+  contact: { firstName: string; lastName: string; name: string; email: string; company: string; phone: string; };
 }
 
 export function sentDate ( email: Email ): Date | null {

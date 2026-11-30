@@ -1,4 +1,7 @@
-<div class="page" data-cy="sent">
+@if (openId) {
+    <app-sent-letter [emailId]="openId" [row]="openRow" [followUp]="openFollowUp" (back)="close()" (draftFollowUp)="draftFollowUp($event)"></app-sent-letter>
+}
+<div class="page" data-cy="sent" [hidden]="!!openId">
     <app-browse-notice what="Sent"></app-browse-notice>
     <header class="page-header">
         <div class="page-header__text">
@@ -27,22 +30,15 @@
             <span class="group__toggle">{{ collapsed.has(group.id) ? 'Show' : 'Hide' }}</span>
         </div>
         <ng-container *ngIf="!collapsed.has(group.id)">
-            <article class="sent-row" *ngFor="let row of group.visible; trackBy: trackByRow" [attr.data-cy]="'sent-row-' + row.id">
+            <article class="sent-row" *ngFor="let row of group.visible; trackBy: trackByRow" [attr.data-cy]="'sent-row-' + row.id" role="link" tabindex="0" title="Read what was sent" (click)="open(row)" (keydown.enter)="open(row)">
                 <div class="sent-row__main">
-                    <div class="sent-row__who"><strong [title]="row.email">{{ row.name }}</strong><span *ngIf="row.company">{{ row.company }}</span></div>
+                    <div class="sent-row__who"><strong><tt-contact kind="person" [value]="row.name" [contactId]="row.contactId" [company]="row.company"></tt-contact></strong><span *ngIf="row.company"><tt-contact kind="company" [value]="row.company"></tt-contact></span></div>
                     <span class="sent-row__subject">{{ row.subject }}</span>
                     <span class="sent-row__meta">{{ row.meta }}</span>
                 </div>
                 <div class="sent-row__side">
                     <span class="tag" [attr.data-group]="row.group">{{ row.activity }}</span>
-                    <ng-container *ngIf="row.group === 'engaged'; else nextStep">
-                        <ng-container [ngSwitch]="followUpState(row)">
-                            <span *ngSwitchCase="'drafting'" class="drafting"><span class="spinner" aria-hidden="true"></span>The Marketing Assistant is drafting…</span>
-                            <a *ngSwitchCase="'ready'" class="ready" routerLink="/drafts">Follow-up ready in Drafts →</a>
-                            <button *ngSwitchDefault type="button" class="pill pill--primary" appWriteAction="have the Marketing Assistant draft a follow-up" (click)="draftFollowUp(row)" [attr.data-cy]="'sent-follow-up-' + row.id">Have the Marketing Assistant draft a follow-up</button>
-                        </ng-container>
-                    </ng-container>
-                    <ng-template #nextStep><span class="next" *ngIf="row.next">{{ row.next }}</span></ng-template>
+                    <span class="next" *ngIf="row.group !== 'engaged' && row.next">{{ row.next }}</span>
                 </div>
             </article>
             <button type="button" class="show-more" *ngIf="group.more" (click)="showMore(group)" [attr.data-cy]="'sent-more-' + group.id">{{ group.more }}</button>

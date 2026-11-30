@@ -126,7 +126,10 @@ h1 {
   font-weight: 700;
 }
 
+.sent-row:hover { box-shadow: inset 0 0 0 1px var(--surface2); }
+
 .sent-row {
+  cursor: pointer;
   display: flex;
   align-items: center;
   flex-wrap: wrap;

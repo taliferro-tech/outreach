@@ -11,8 +11,8 @@
     <header class="sender">
       <span class="avatar" [attr.data-tint]="tint">{{ ini }}</span>
       <span class="sender__who">
-        <span class="sender__name">{{ letter.name }}</span>
-        <span class="sender__email">{{ letter.email }}</span>
+        <span class="sender__name"><tt-contact kind="person" [value]="letter.name" [contactId]="letter.contactId" [company]="letter.company"></tt-contact>@if (letter.company) { <span class="sender__company"> · <tt-contact kind="company" [value]="letter.company"></tt-contact></span> }</span>
+        <span class="sender__email"><tt-contact kind="email" [value]="letter.email"></tt-contact></span>
         @if (recipients) { <span class="sender__to">To {{ recipients }}</span> }
       </span>
       <span class="sender__when"><span>{{ whenDay }}</span><span>{{ whenTime }}</span></span>

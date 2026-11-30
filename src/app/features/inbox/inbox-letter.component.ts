@@ -1,3 +1,4 @@
+import { ContactLinkComponent } from '../../shared/contact-link/contact-link.component';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -28,7 +29,7 @@ interface ToddAction {
 @Component( {
   selector: 'app-inbox-letter',
   standalone: true,
-  imports: [FormsModule, InboxIconComponent, WriteActionDirective, AssistantMissionComponent],
+  imports: [FormsModule, InboxIconComponent, WriteActionDirective, AssistantMissionComponent, ContactLinkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './inbox-letter.component.html',
   styleUrl: './inbox-letter.component.css',

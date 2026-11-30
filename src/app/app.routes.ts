@@ -189,9 +189,14 @@ export const routes: Routes = [
       import( './features/outbox/outbox.component' ).then( ( m ) => m.OutboxComponent ),
   },
   {
+    // /sent/:id reads one sent email (Ty, 2026-11-29); the list stays mounted under it.
     path: 'sent',
     loadComponent: () =>
       import( './features/sent/sent.component' ).then( ( m ) => m.SentComponent ),
+    children: [
+      { path: '', children: [] },
+      { path: ':id', children: [] },
+    ],
   },
   {
     path: 'engagement',

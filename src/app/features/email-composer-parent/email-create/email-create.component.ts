@@ -842,6 +842,32 @@ export class EmailCreateComponent extends TopDogComponent implements OnInit, OnD
         return;
       }
       const id = params['id'] || params['contactId'] || contactIds[0];
+      // ?to=<email>: an email address clicked anywhere in 16Ahead (Ty, 2026-11-29).
+      // Their contact when there is one, else just the address.
+      const to = String( params['to'] || '' ).trim();
+      if ( !id && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test( to ) ) {
+        this.dataSubscription = this.outreachApi.getOutreachContactByEmail( to, {
+          tenantId: this.tenantId,
+          userId: this.userId,
+          userEmail: this.firebaseUser?.email || undefined
+        } ).subscribe( {
+          next: ( response ) => {
+            const contact = response?.data as Contact;
+            if ( contact ) this.postProcessContact( contact );
+            else this.setupContacts();
+            if ( !String( this.emailForm.value.to || '' ).trim() ) this.emailForm.patchValue( { to } );
+            this.completeInitStep();
+            this.publishPageContext();
+          },
+          error: () => {
+            this.setupContacts();
+            this.emailForm.patchValue( { to } );
+            this.completeInitStep();
+            this.publishPageContext();
+          },
+        } );
+        return;
+      }
       if ( id ) {
         this.dataSubscription = this.outreachApi.getOutreachContactById( id, {
           tenantId: this.tenantId,

@@ -1,0 +1,45 @@
+<div class="bar">
+  <button type="button" class="bar__back" (click)="back.emit()" data-cy="sent-letter-back"><span aria-hidden="true">‹</span><span>Sent</span></button>
+  <span class="bar__pos">{{ activity }}</span>
+</div>
+
+<div class="content">
+  <article class="paper" data-cy="sent-letter">
+    <header class="who">
+      <span class="who__line">To <strong><tt-contact kind="person" [value]="name" [contactId]="contactId" [company]="company"></tt-contact></strong>@if (company) { <span class="who__sep">·</span><tt-contact kind="company" [value]="company"></tt-contact> }</span>
+      <span class="who__line who__muted">
+        @if (email) { <tt-contact kind="email" [value]="email"></tt-contact> }
+        @if (phone) { <span class="who__sep">·</span><tt-contact kind="phone" [value]="phone"></tt-contact> }
+      </span>
+      @if (when) { <span class="who__line who__muted">{{ when }}</span> }
+    </header>
+
+    <h1 class="subject">{{ subject }}</h1>
+
+    @if (error) {
+      <p class="error" role="alert">{{ error }}</p>
+    } @else if (loading) {
+      <p class="loading">Loading what was sent…</p>
+    } @else if (frameDoc) {
+      <div class="mail" [class.mail--designed]="designed">
+        <iframe #mailFrame class="mail__frame" title="The email as sent" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                [srcdoc]="frameDoc" (load)="onFrameLoad()"></iframe>
+      </div>
+    } @else {
+      <div class="body">
+        @for (paragraph of paragraphs; track $index) { <p>{{ paragraph }}</p> }
+        @if (!paragraphs.length) { <p class="loading">This email was saved without its text.</p> }
+      </div>
+    }
+
+    @if (row?.contactId) {
+      <footer class="actions">
+        @switch (followUp) {
+          @case ('drafting') { <span class="drafting"><span class="spinner" aria-hidden="true"></span>The Marketing Assistant is drafting…</span> }
+          @case ('ready') { <a class="ready" routerLink="/drafts">Follow-up ready in Drafts →</a> }
+          @default { <button type="button" class="pill pill--primary" appWriteAction="have the Marketing Assistant draft a follow-up" (click)="follow()" data-cy="sent-letter-follow-up">Have the Marketing Assistant draft a follow-up</button> }
+        }
+      </footer>
+    }
+  </article>
+</div>

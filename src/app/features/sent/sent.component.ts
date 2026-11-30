@@ -1,14 +1,16 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
-import { Subscription, combineLatest, take } from 'rxjs';
+import { ActivatedRoute, NavigationEnd, Router, RouterModule } from '@angular/router';
+import { Subscription, combineLatest, filter, take } from 'rxjs';
 
 import { OutreachAuthService } from '../../services/outreach-auth.service';
 import { BrowseNoticeComponent } from '../../shared/write-access/browse-notice.component';
 import { WriteActionDirective } from '../../shared/write-access/write-action.directive';
 import { PreloaderComponent } from '../../shared/preloader/preloader.component';
 import { MailToast, MailToastComponent } from '../../shared/mail/mail-toast.component';
+import { ContactLinkComponent } from '../../shared/contact-link/contact-link.component';
+import { SentLetterComponent } from './sent-letter.component';
 import { SENT_BY_LABELS, SentBy, SentGroup, SentRow, SentService } from './sent.service';
 
 type FollowUpState = 'drafting' | 'ready';
@@ -46,7 +48,7 @@ const GROUPS: Array<{ id: SentGroup; title: string; hint: string; }> = [
 @Component( {
   selector: 'app-sent',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, BrowseNoticeComponent, WriteActionDirective, PreloaderComponent, MailToastComponent],
+  imports: [CommonModule, FormsModule, RouterModule, BrowseNoticeComponent, WriteActionDirective, PreloaderComponent, MailToastComponent, ContactLinkComponent, SentLetterComponent],
   templateUrl: './sent.component.html',
   styleUrl: './sent.component.css',
 } )
@@ -54,7 +56,9 @@ export class SentComponent implements OnInit, OnDestroy {
   private readonly auth = inject( OutreachAuthService );
   private readonly sent = inject( SentService );
   private readonly router = inject( Router );
+  private readonly route = inject( ActivatedRoute );
   private subscription?: Subscription;
+  private routeSubscription?: Subscription;
 
   private tenantId = '';
   private userId = '';
@@ -73,8 +77,14 @@ export class SentComponent implements OnInit, OnDestroy {
   private shown = new Map<SentGroup, number>();
   followUps = new Map<string, FollowUpState>();
   toast: MailToast | null = null;
+  /** /sent/:id - the email being read (Ty, 2026-11-29); the list stays mounted under it. */
+  openId = '';
+  openRow: SentRow | null = null;
+  openFollowUp: FollowUpState | null = null;
 
   ngOnInit (): void {
+    this.syncOpen();
+    this.routeSubscription = this.router.events.pipe( filter( ( event ) => event instanceof NavigationEnd ) ).subscribe( () => this.syncOpen() );
     // Browsing signed out: nothing to load, so don't sit on the loader.
     this.auth.isLoggedIn().pipe( take( 1 ) ).subscribe( ( signedIn ) => {
       if ( !signedIn ) this.loading = false;
@@ -91,6 +101,32 @@ export class SentComponent implements OnInit, OnDestroy {
 
   ngOnDestroy (): void {
     this.subscription?.unsubscribe();
+    this.routeSubscription?.unsubscribe();
+  }
+
+  @HostListener( 'document:keydown.escape' )
+  onEscape (): void {
+    if ( this.openId ) this.close();
+  }
+
+  open ( row: SentRow ): void {
+    void this.router.navigate( ['/sent', row.id] );
+  }
+
+  close (): void {
+    void this.router.navigate( ['/sent'] );
+  }
+
+  private syncOpen (): void {
+    const id = this.route.snapshot.firstChild?.paramMap.get( 'id' ) || '';
+    if ( id !== this.openId && typeof window !== 'undefined' ) window.scrollTo( { top: 0 } );
+    this.openId = id;
+    this.refreshOpen();
+  }
+
+  private refreshOpen (): void {
+    this.openRow = this.openId ? this.rows.find( ( row ) => row.id === this.openId ) || null : null;
+    this.openFollowUp = this.openRow ? this.followUpState( this.openRow ) : null;
   }
 
   private get opts () {
@@ -108,6 +144,7 @@ export class SentComponent implements OnInit, OnDestroy {
       this.byOptions = [{ id: 'all', label: 'Anyone' }, ...order.filter( ( id ) => present.has( id ) || ['catalyst', 'manual', 'reviewed_reply'].includes( id ) ).map( ( id ) => ( { id, label: SENT_BY_LABELS[id] } ) )];
       for ( const row of this.rows ) if ( row.hasDraft && row.contactId ) this.followUps.set( row.contactId, 'ready' );
       this.rebuild();
+      this.refreshOpen();
     } catch ( error: any ) {
       this.error = String( error?.error?.message || error?.message || 'Unable to load sent emails.' );
     } finally {
@@ -160,12 +197,15 @@ export class SentComponent implements OnInit, OnDestroy {
       return;
     }
     this.followUps.set( row.contactId, 'drafting' );
+    this.refreshOpen();
     try {
       await this.sent.draftFollowUp( row.contactId, this.opts );
       this.followUps.set( row.contactId, 'ready' );
+      this.refreshOpen();
       this.toast = { text: `The Marketing Assistant drafted a follow-up to ${ row.name }.`, action: { label: 'Review in Drafts', link: '/drafts' } };
     } catch ( error: any ) {
       this.followUps.delete( row.contactId );
+      this.refreshOpen();
       // No thread to draft from (an email sent outside Outreach's flows): write it yourself.
       if ( error?.status === 404 ) {
         void this.router.navigate( ['/compose-email'], { queryParams: { id: row.contactId } } );
