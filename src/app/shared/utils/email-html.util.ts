@@ -114,7 +114,9 @@ export function scrubDocument ( doc: Document ): void {
  * Scrubbed here instead, so the caller can trust what's left.
  */
 export function scrubEmailHtml ( raw: string | null | undefined ): string {
-  const source = String( raw || '' );
+  // Unsent drafts still carry the send-time placeholders; linked, they opened
+  // "page not found" from Drafts (daily check, 2026-11-29).
+  const source = unlinkPlaceholders( String( raw || '' ) );
   if ( !source.trim() || typeof DOMParser === 'undefined' ) return '';
   const doc = new DOMParser().parseFromString( source, 'text/html' );
   scrubDocument( doc );

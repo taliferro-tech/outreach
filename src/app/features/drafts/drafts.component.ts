@@ -14,7 +14,7 @@ import { PreloaderComponent } from '../../shared/preloader/preloader.component';
 import { MailToast, MailToastComponent } from '../../shared/mail/mail-toast.component';
 import { firstName, sendTimeLabel, sinceLabel } from '../../shared/mail/mail-time.util';
 import { stripAiFooter } from '../../shared/mail/ai-footer.util';
-import { scrubEmailHtml } from '../../shared/utils/email-html.util';
+import { scrubEmailHtml, unlinkPlaceholders } from '../../shared/utils/email-html.util';
 import { DRAFT_TEMPLATE_CHOICES, DraftTemplateId, applyTemplateToast, draftTemplateId, draftTemplateLabel } from './draft-template.util';
 
 export const PROFILE_URL = 'https://app.16ahead.com/update-profile';
@@ -554,7 +554,7 @@ export class DraftsComponent implements OnInit, OnDestroy {
         ...this.preview,
         loading: false,
         subject: data.subject || card.subject,
-        html: this.sanitizer.bypassSecurityTrustHtml( data.html || '' ),
+        html: this.sanitizer.bypassSecurityTrustHtml( unlinkPlaceholders( data.html || '' ) ),
         note: previewNote( data.templateId, data.fellBack, data.stale ),
       };
     } catch ( error: any ) {

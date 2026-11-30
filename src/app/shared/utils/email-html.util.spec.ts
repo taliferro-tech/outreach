@@ -40,4 +40,11 @@ describe( 'send-time placeholder links in previews (2026-11-29)', () => {
     expect( out ).toContain( 'style="color:#fff"' );
     expect( out ).toContain( 'href="https://16ahead.com"' );
   } );
+
+  it( 'scrubEmailHtml unlinks the send-time placeholders, so Drafts never opens a missing page', () => {
+    const out = scrubEmailHtml( '<p>Hi</p><a href="maya-session-link">Talk to me about this email</a> <a href="https://16ahead.com">16Ahead</a>' );
+    expect( out ).not.toContain( 'maya-session-link' );
+    expect( out ).toContain( 'Talk to me about this email' );
+    expect( out ).toContain( 'href="https://16ahead.com"' );
+  } );
 } );
