@@ -1,4 +1,4 @@
-import { prepareLetterHtml } from './letter-html';
+import { prepareLetterHtml, withoutDarkScheme } from './letter-html';
 
 const theme = { text: '#fff', muted: '#999', link: '#69f', line: '#333', font: 'system-ui' };
 
@@ -35,6 +35,17 @@ describe( 'prepareLetterHtml', () => {
     const result = prepareLetterHtml( html, theme )!;
     expect( result.designed ).toBeTrue();
     expect( result.own ).toContain( 'style="background:#45484d"' );
+  } );
+
+  it( "drops the sender's dark-mode rules, so a white card never gets near-white text (GeekWire/Luma, 11-29)", () => {
+    const html = '<html><head><style>.card{background:#fff;color:#222}@media (prefers-color-scheme: dark){.card{color:#eee}@supports (x:y){.card{color:#fff}}}.after{color:red}</style></head>'
+      + '<body><table width="600"><tr><td class="card">Heads up, we\'re about to sell out!</td></tr></table></body></html>';
+    const page = prepareLetterHtml( html, theme )!.own;
+    expect( page ).toContain( '.card{background:#fff;color:#222}' );
+    expect( page ).toContain( '.after{color:red}' );
+    expect( page ).not.toContain( 'prefers-color-scheme' );
+    expect( page ).toContain( 'color-scheme: light only' );
+    expect( withoutDarkScheme( 'a{}@media screen and (prefers-color-scheme:dark){b{}}c{}' ) ).toBe( 'a{}c{}' );
   } );
 
   it( 'drops scripts, handlers and javascript: links', () => {

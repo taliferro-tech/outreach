@@ -53,7 +53,12 @@ export function prepareLetterHtml ( html: string, theme: LetterTheme, opts: { fo
   if ( !text( doc.body ) && !doc.body.querySelector( 'img' ) ) return null;
 
   const designed = isDesigned( doc );
-  const styles = Array.from( doc.querySelectorAll( 'style' ) ).map( style => style.outerHTML ).join( '' );
+  // Without the sender's dark-mode rules: we paint the paper ourselves (white
+  // for designed mail), and those rules turned text near-white on it whenever
+  // the Mac was in dark mode (GeekWire/Luma, 11-29).
+  const styles = Array.from( doc.querySelectorAll( 'style' ) )
+    .map( style => `<style>${ withoutDarkScheme( style.textContent || '' ) }</style>` )
+    .join( '' );
   doc.querySelectorAll( 'style' ).forEach( style => style.remove() );
 
   trimStart( doc.body );
@@ -66,6 +71,27 @@ export function prepareLetterHtml ( html: string, theme: LetterTheme, opts: { fo
     full: cut ? page( fullBody ) : null,
     designed,
   };
+}
+
+/** Drops `@media (prefers-color-scheme: dark) { ... }` blocks, nested braces included. */
+export function withoutDarkScheme ( css: string ): string {
+  let out = '';
+  let index = 0;
+  const pattern = /@media[^{]*prefers-color-scheme\s*:\s*dark[^{]*\{/gi;
+  let match: RegExpExecArray | null;
+  while ( ( match = pattern.exec( css ) ) ) {
+    out += css.slice( index, match.index );
+    let depth = 1;
+    let cursor = match.index + match[0].length;
+    while ( cursor < css.length && depth > 0 ) {
+      if ( css[cursor] === '{' ) depth++;
+      else if ( css[cursor] === '}' ) depth--;
+      cursor++;
+    }
+    index = cursor;
+    pattern.lastIndex = cursor;
+  }
+  return out + css.slice( index );
 }
 
 /** Nothing that runs, submits or navigates; links open in a new tab (the frame's base). */
@@ -210,7 +236,7 @@ function frameDocument ( body: string, styles: string, theme: LetterTheme, desig
 function baseCss ( theme: LetterTheme, designed: boolean ): string {
   return `
     html, body { margin: 0; padding: 0; }
-    html { background: ${ designed ? '#fff' : 'transparent' }; overflow-x: auto; overflow-y: hidden; }
+    html { background: ${ designed ? '#fff' : 'transparent' }; ${ designed ? 'color-scheme: light only;' : '' } overflow-x: auto; overflow-y: hidden; }
     body { display: flow-root; ${ designed ? 'color: #111; font: 15px/1.5 -apple-system, system-ui, sans-serif;' : '' } overflow-wrap: anywhere; word-break: break-word; }
     img { max-width: 100%; height: auto; }
     img[width="1"], img[height="1"], img[width="0"], img[height="0"] { display: none !important; }
