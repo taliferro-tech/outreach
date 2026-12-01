@@ -1366,7 +1366,7 @@ export class EmailerComponent implements OnInit, OnDestroy, AfterViewInit, OnCha
         if ( sentContact?.id ) this.sentContactIds.add( String( sentContact.id ) );
         this.emailSent.emit( sentContact.id );
         this.updateContact( sentContact );
-        void this.seedSignalEngineThread( sentContact, sentEmail );
+        // No Signal Engine thread: Catalyst is a one-shot broadcast (Ty, 2026-12-01).
 
         this.clearPreviewState();
 
@@ -1395,42 +1395,6 @@ export class EmailerComponent implements OnInit, OnDestroy, AfterViewInit, OnCha
         this.isloading = false;
       }
     } );
-  }
-
-  private async seedSignalEngineThread ( contact: EmailerContactLite, email: Email ): Promise<void> {
-    try {
-      const contactId = String( contact?.id || '' ).trim();
-      if ( !contactId ) return;
-
-      const thread = this.momentumThreadService.createThreadFromSentEmail( {
-        contactId,
-        emailAddress: email.to,
-        contactName: `${contact.firstName || ''} ${contact.lastName || ''}`.trim() || email.to,
-        companyName: this.getCompanyNameForQueue( contact ),
-        senderEmail: String( typeof email.from === 'string' ? email.from : email.from?.email || '' ).trim(),
-        senderName: this.getSenderDisplayName(),
-        subject: email.subject,
-        owner: 'todd',
-        mode: 'draft_only',
-        origin: 'catalyst',
-        signalEngineEnabled: true
-      } );
-
-      await firstValueFrom( this.outreachApiService.upsertMomentumThread( thread, {
-        tenantId: this.tenantId,
-        userId: this.userId,
-        userEmail: this.sender?.emailAddresses?.[0]?.emailAddress || ( this.sender as any )?.email || ''
-      } ) );
-
-      this.lastSignalEngineMessage = `Signal Engine now owns ${contact.firstName || 'this'} ${contact.lastName || ''}`.trim() + '.';
-      this.notificationService.show(
-        'Signal Engine Active',
-        this.lastSignalEngineMessage,
-        'info'
-      );
-    } catch ( error ) {
-      this.logger.error( 'Failed to seed Signal Engine thread from Catalyst send', error );
-    }
   }
 
   private updateContact ( contact: Contact ) {
