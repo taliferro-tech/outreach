@@ -87,14 +87,21 @@ export class SentService {
       if ( address ) byEmail.set( address, thread );
     }
 
-    return emails
-      .filter( ( email ) => !email.isTestSend )
-      .map( ( email ) => {
+    // Built a chunk at a time, letting the browser breathe in between: all
+    // ~5,000 rows in one go froze the page for 5 seconds on the daily check
+    // (2026-11-30), so taps did nothing.
+    const rows: SentRow[] = [];
+    for ( let start = 0; start < emails.length; start += ROWS_PER_CHUNK ) {
+      if ( start ) await yieldToBrowser();
+      for ( const email of emails.slice( start, start + ROWS_PER_CHUNK ) ) {
+        if ( email.isTestSend ) continue;
         const address = String( email.to || '' ).trim().toLowerCase();
         const thread = ( email.contactId && byContact.get( String( email.contactId ) ) ) || byEmail.get( address ) || null;
-        return toRow( email, thread, now );
-      } )
-      .filter( ( row ) => !row.sentAt || row.sentAt.getTime() >= since );
+        const row = toRow( email, thread, now );
+        if ( !row.sentAt || row.sentAt.getTime() >= since ) rows.push( row );
+      }
+    }
+    return rows;
   }
 
   /** Asks Maya for an outbound follow-up; it lands in Drafts (momentum.assist-draft.js). */
@@ -214,13 +221,25 @@ function activityLabel ( opens: number, clicks: number ): string {
   return 'No opens yet';
 }
 
+const ROWS_PER_CHUNK = 400;
+
+function yieldToBrowser (): Promise<void> {
+  return new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+}
+
+// Made once: toLocaleTimeString() builds a new formatter on every call, three per row.
+const TIME_FORMAT = new Intl.DateTimeFormat( 'en-US', { hour: 'numeric', minute: '2-digit' } );
+const DAY_FORMAT = new Intl.DateTimeFormat( 'en-US', { month: 'short', day: 'numeric' } );
+const NEXT_FORMAT = new Intl.DateTimeFormat( 'en-US', { weekday: 'short', month: 'short', day: 'numeric' } );
+
 /** "Today, 1:41 PM" or "Oct 5, 8:32 AM". */
 function whenLabel ( date: Date | null, now: Date ): string {
   if ( !date ) return '';
-  const time = date.toLocaleTimeString( 'en-US', { hour: 'numeric', minute: '2-digit' } );
-  if ( date.toDateString() === now.toDateString() ) return `Today, ${ time }`;
-  if ( date.toDateString() === new Date( now.getTime() - 86400000 ).toDateString() ) return `Yesterday, ${ time }`;
-  return `${ date.toLocaleDateString( 'en-US', { month: 'short', day: 'numeric' } ) }, ${ time }`;
+  const time = TIME_FORMAT.format( date );
+  const day = date.toDateString();
+  if ( day === now.toDateString() ) return `Today, ${ time }`;
+  if ( day === new Date( now.getTime() - 86400000 ).toDateString() ) return `Yesterday, ${ time }`;
+  return `${ DAY_FORMAT.format( date ) }, ${ time }`;
 }
 
 function nameFromAddress ( address: string ): string {
@@ -238,7 +257,7 @@ function toRow ( email: Email, thread: MomentumThread | null, now: Date ): SentR
   const by = sentBy( email );
   const nextAt = thread?.nextActionAt ? new Date( thread.nextActionAt ) : null;
   const next = nextAt && !Number.isNaN( nextAt.getTime() ) && nextAt.getTime() > now.getTime()
-    ? `The Marketing Assistant follows up ${ nextAt.toLocaleDateString( 'en-US', { weekday: 'short', month: 'short', day: 'numeric' } ) }`
+    ? `The Marketing Assistant follows up ${ NEXT_FORMAT.format( nextAt ) }`
     : '';
   return {
     id: String( email.id || `${ address }-${ date?.getTime() || '' }` ),
