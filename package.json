@@ -1,6 +1,6 @@
 {
   "name": "outreach",
-  "version": "2026.11.30-build.6",
+  "version": "2026.11.30-build.8",
   "scripts": {
     "auth:ui": "npx google-artifactregistry-auth",
     "ng": "ng",
