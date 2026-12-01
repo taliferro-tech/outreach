@@ -104,12 +104,14 @@ export class SentService {
     return rows;
   }
 
-  /** Asks Maya for an outbound follow-up; it lands in Drafts (momentum.assist-draft.js). */
-  async draftFollowUp ( contactId: string, opts: { tenantId: string; userId?: string; userEmail?: string; } ): Promise<void> {
+  /** Asks the Marketing Assistant for a follow-up to this sent email; it lands in Drafts as "Re: <subject>",
+   *  following the relationship tip (momentum.assist-draft.js + momentum.followup-source.js). Works without a
+   *  thread or a contact (campaign and Catalyst emails have neither). */
+  async draftFollowUp ( contactId: string, opts: { tenantId: string; userId?: string; userEmail?: string; }, sentEmailId = '' ): Promise<void> {
     let headers = new HttpHeaders().set( 'x-tenant-id', opts.tenantId );
     if ( opts.userId ) headers = headers.set( 'x-user-id', opts.userId );
     if ( opts.userEmail ) headers = headers.set( 'x-user-email', opts.userEmail );
-    await firstValueFrom( this.http.post( `${ environment.backendURL }/outreach/momentum-threads/draft-assist`, { contactId, purpose: 'follow_up' }, { headers } ) );
+    await firstValueFrom( this.http.post( `${ environment.backendURL }/outreach/momentum-threads/draft-assist`, { contactId, sentEmailId, purpose: 'follow_up' }, { headers } ) );
   }
 
   /** One sent email to read (GET /outreach/sent-emails/:id, Ty 2026-11-29). */

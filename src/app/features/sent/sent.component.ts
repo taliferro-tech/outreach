@@ -187,27 +187,25 @@ export class SentComponent implements OnInit, OnDestroy {
   }
 
   followUpState ( row: SentRow ): FollowUpState | null {
-    return row.contactId ? this.followUps.get( row.contactId ) || null : null;
+    return this.followUps.get( row.contactId || row.id ) || null;
   }
 
   async draftFollowUp ( row: SentRow ): Promise<void> {
-    if ( !this.tenantId || this.followUps.has( row.contactId ) ) return;
-    if ( !row.contactId ) {
-      void this.router.navigate( ['/compose-email'] );
-      return;
-    }
-    this.followUps.set( row.contactId, 'drafting' );
+    // Keyed by the contact, or by the email when the person isn't a contact yet (the server adds them).
+    const key = row.contactId || row.id;
+    if ( !this.tenantId || !key || this.followUps.has( key ) ) return;
+    this.followUps.set( key, 'drafting' );
     this.refreshOpen();
     try {
-      await this.sent.draftFollowUp( row.contactId, this.opts );
-      this.followUps.set( row.contactId, 'ready' );
+      await this.sent.draftFollowUp( row.contactId || '', this.opts, row.id );
+      this.followUps.set( key, 'ready' );
       this.refreshOpen();
       this.toast = { text: `The Marketing Assistant drafted a follow-up to ${ row.name }.`, action: { label: 'Review in Drafts', link: '/drafts' } };
     } catch ( error: any ) {
-      this.followUps.delete( row.contactId );
+      this.followUps.delete( key );
       this.refreshOpen();
       // No thread to draft from (an email sent outside Outreach's flows): write it yourself.
-      if ( error?.status === 404 ) {
+      if ( error?.status === 404 && row.contactId ) {
         void this.router.navigate( ['/compose-email'], { queryParams: { id: row.contactId } } );
         return;
       }
