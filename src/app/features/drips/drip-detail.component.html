@@ -57,7 +57,7 @@
             </div>
           </div>
           <div class="fix__row" *ngFor="let row of linkRows; let i = index">
-            <label class="fix__name" [for]="'fix-link-' + i">Link: {{ row.label }}</label>
+            <label class="fix__name" [for]="'fix-link-' + i">Where these go: {{ row.label }}</label>
             <div class="fix__line">
               <input [id]="'fix-link-' + i" class="field" type="url" [(ngModel)]="row.to" (keydown.enter)="saveLink(row)" [attr.data-cy]="'drip-link-' + i">
               <button type="button" class="secondary" (click)="saveLink(row)" [disabled]="busy || !row.to.trim() || row.to.trim() === row.from">Save</button>
@@ -72,7 +72,7 @@
             <p class="note">{{ drip.footer === 'personal' ? 'One quiet line: your address and a "Let me know" link that unsubscribes. It reads like a personal email.' : 'The template\'s footer, like a newsletter.' }} The law asks for your address and a way out either way.</p>
           </div>
           <p class="note" *ngIf="!linkRows.length">This email has no links to change.</p>
-          <p class="note">A link change fixes every button and link that went there. To change the words or pictures, make it again in Email Creator and delete this drip.</p>
+          <p class="note">Changing where a link goes changes every button and link named with it. To change the words or pictures, make it again in Email Creator and delete this drip.</p>
         </section>
 
         <section class="card clicks" *ngIf="started || archived" aria-labelledby="clicks-label">

@@ -257,14 +257,20 @@ export function sourceLabel ( source: DripAudienceRef['source'] ): string {
 export function emailLinks ( html: string ): { url: string; label: string }[] {
   if ( typeof DOMParser === 'undefined' ) return [];
   const doc = new DOMParser().parseFromString( html || '', 'text/html' );
-  const seen = new Map<string, string>();
+  // Every button and link that goes to the same address, so the label names them all (Ty, 2026-12-01: "Try Find"
+  // went to taliferro.tech but the row only said "Taliferro Tech", the logo's alt text, which came first).
+  const seen = new Map<string, string[]>();
   doc.querySelectorAll( 'a[href]' ).forEach( ( anchor ) => {
     const url = anchor.getAttribute( 'href' ) || '';
     if ( !url || url.startsWith( '#' ) || url.startsWith( 'mailto:' ) || /unsubscribe/i.test( url ) ) return;
-    const label = ( anchor.textContent || '' ).replace( /\s+/g, ' ' ).trim() || anchor.querySelector( 'img' )?.getAttribute( 'alt' ) || url;
-    if ( !seen.has( url ) ) seen.set( url, label );
+    const words = ( anchor.textContent || '' ).replace( /\s+/g, ' ' ).trim();
+    const alt = anchor.querySelector( 'img' )?.getAttribute( 'alt' );
+    const label = words || ( alt ? `${ alt } (image)` : url );
+    const labels = seen.get( url ) || [];
+    if ( !labels.includes( label ) ) labels.push( label );
+    seen.set( url, labels );
   } );
-  return [...seen].map( ( [url, label] ) => ( { url, label } ) );
+  return [...seen].map( ( [url, labels] ) => ( { url, label: labels.join( ', ' ) } ) );
 }
 
 /** Heatmap colour by share of all clicks. */

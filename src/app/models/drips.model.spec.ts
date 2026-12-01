@@ -74,7 +74,7 @@ describe( 'drips.model', () => {
 
   it( 'reads each link label from the email, skipping unsubscribe', () => {
     const links = emailLinks( '<a href="https://x.com/a">Read the newsletter</a><a href="https://x.com/b"><img alt="Logo"></a><a href="taliferro-tech-unsubscribe">Unsubscribe</a><a href="https://x.com/a">again</a>' );
-    expect( links ).toEqual( [{ url: 'https://x.com/a', label: 'Read the newsletter' }, { url: 'https://x.com/b', label: 'Logo' }] );
+    expect( links ).toEqual( [{ url: 'https://x.com/a', label: 'Read the newsletter, again' }, { url: 'https://x.com/b', label: 'Logo (image)' }] );
   } );
 
   it( 'colours the heatmap by share of clicks', () => {
