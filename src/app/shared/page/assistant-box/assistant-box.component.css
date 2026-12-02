@@ -33,8 +33,8 @@
 
 .btn-todd.ghost {
   background: transparent;
-  border-color: color-mix(in srgb, var(--todd-text, #172033) 18%, transparent);
-  color: var(--todd-text, #172033);
+  border-color: color-mix(in srgb, var(--todd-text, var(--text, #172033)) 18%, transparent);
+  color: var(--todd-text, var(--text, #172033));
 }
 
 .assistant-btn-delete {
@@ -72,13 +72,14 @@
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--todd-link, #2563eb) 35%, transparent);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--todd-link, #2563eb) 9%, var(--todd-surface-2, #f8fafc));
+  /* The app's own theme colors when the launcher's --todd-* aren't set (the composer's docked panel: dark text on dark, 12-01). */
+  background: color-mix(in srgb, var(--todd-link, #2563eb) 9%, var(--todd-surface-2, var(--surface, #f8fafc)));
 }
 
 .assistant-confirm__copy {
   display: grid;
   gap: 3px;
-  color: var(--todd-text, #172033);
+  color: var(--todd-text, var(--text, #172033));
   font-size: 12px;
 }
 
@@ -105,8 +106,8 @@
   bottom: 0;
   width: 100%;
   padding-top: 8px;
-  background: color-mix(in srgb, var(--todd-surface-2, #f8fafc) 94%, transparent);
-  box-shadow: 0 -8px 18px color-mix(in srgb, var(--todd-surface-2, #f8fafc) 72%, transparent);
+  background: color-mix(in srgb, var(--todd-surface-2, var(--surface, #f8fafc)) 94%, transparent);
+  box-shadow: 0 -8px 18px color-mix(in srgb, var(--todd-surface-2, var(--surface, #f8fafc)) 72%, transparent);
 }
 
 .assistant-bar .ios-row {
