@@ -522,8 +522,9 @@ export class EmailEditorComponent
     this.isCodeView = !this.isCodeView;
 
     if ( !this.isCodeView ) {
+      // Always redraw from the code coming back from Code view, focus or not.
       setTimeout( () => {
-        this.updateEditorContent();
+        this.updateEditorContent( true );
       }, 0 );
     }
   }
@@ -602,8 +603,9 @@ export class EmailEditorComponent
       img.style.maxWidth = '100%';
       img.style.height = 'auto';
       img.style.cursor = 'pointer';
-      img.setAttribute( 'width', '100%' );
-      img.setAttribute( 'max-width', '100%' );
+      // Full width only for an image with no size of its own (an upload); a 64 px signature logo keeps its
+      // size (Ty, 2026-12-01: every image was forced to width="100%").
+      if ( !img.getAttribute( 'width' ) && !img.style.width ) img.setAttribute( 'width', '100%' );
       img.onclick = () => this.selectImage( img );
     } );
   }
@@ -1089,6 +1091,15 @@ export class EmailEditorComponent
     const html = clipboard.getData( 'text/html' );
     const text = clipboard.getData( 'text/plain' );
 
+    // HTML source (an email copied from a code editor, Ty 2026-12-01): show it as the email, not as code.
+    // A code editor's own text/html is its syntax highlighting, so the plain text wins here.
+    if ( looksLikeHtmlSource( text ) ) {
+      this.insertEmailHtml( cleanEmailSource( text ) );
+      this.onInput();
+      this.fitImages();
+      return;
+    }
+
     if ( html ) {
       const cleaned = this.sanitizePastedHtml( html );
       document.execCommand( 'insertHTML', false, cleaned );
@@ -1103,6 +1114,17 @@ export class EmailEditorComponent
 
     this.onInput();
     this.fitImages();
+  }
+
+  /** Into an empty editor the markup replaces it; otherwise it goes in at the cursor. */
+  private insertEmailHtml ( markup: string ): void {
+    const editor = this.editorRef?.nativeElement;
+    if ( !editor ) return;
+    if ( !editor.textContent?.trim() && !editor.querySelector( 'img, table' ) ) {
+      editor.innerHTML = markup;
+      return;
+    }
+    document.execCommand( 'insertHTML', false, markup );
   }
 
   sanitizePastedHtml ( html: string ): string {
@@ -1155,4 +1177,23 @@ export class EmailEditorComponent
 
     return doc.body.innerHTML;
   }
+}
+
+/** Pasted plain text that is HTML markup: starts with a tag and has email-ish elements. */
+export function looksLikeHtmlSource ( text: string ): boolean {
+  const t = String( text || '' ).trim();
+  return t.startsWith( '<' ) && /<\/?(table|div|p|td|tr|body|html|span|a|img|h[1-6])\b[^>]*>/i.test( t ) && /<\/[a-z0-9]+>/i.test( t );
+}
+
+/** The body of pasted email markup, without scripts, event handlers or javascript: links. Styles stay: they are the email. */
+export function cleanEmailSource ( source: string ): string {
+  const doc = new DOMParser().parseFromString( source, 'text/html' );
+  doc.querySelectorAll( 'script, iframe, object, embed, link, meta, title' ).forEach( ( el ) => el.remove() );
+  doc.body.querySelectorAll( '*' ).forEach( ( el ) => {
+    Array.from( el.attributes ).forEach( ( attr ) => {
+      if ( /^on/i.test( attr.name ) || ( /^(href|src)$/i.test( attr.name ) && /^\s*javascript:/i.test( attr.value ) ) ) el.removeAttribute( attr.name );
+    } );
+  } );
+  const styles = Array.from( doc.head.querySelectorAll( 'style' ) ).map( ( el ) => el.outerHTML ).join( '' );
+  return styles + doc.body.innerHTML;
 }
