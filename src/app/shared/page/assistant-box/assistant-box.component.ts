@@ -76,6 +76,8 @@ export class AssistantBoxComponent implements OnInit, OnChanges, OnDestroy {
     private pendingComposerContactChoices: { prompt: string; candidates: ComposerContactCandidate[]; } | null = null;
     private pendingComposerGreetingContext: { firstName: string; fullName: string; } | null = null;
     private pendingComposerRetryPrompt: string | null = null;
+    /** Asked "Tell me their company or email address": the request waiting for that answer. */
+    private pendingComposerContactPrompt: string | null = null;
     private lastComposerConversationIdentity: string | null = null;
 
     private openAISubscription: Subscription | null = null;
@@ -557,6 +559,11 @@ export class AssistantBoxComponent implements OnInit, OnChanges, OnDestroy {
         this.publishChatMessage( 'assistant', drafted.messageHtml );
 
         const resolution = drafted.contactResolution;
+        // It asked who the email is for: the next message answers that (Ty, 2026-12-01: "aford@tcv.com Aaron Ford
+        // TCV Partner" went to the General Assistant, which replied "No route found").
+        this.pendingComposerContactPrompt = !drafted.payload && resolution?.status === 'none' && resolution.query
+            ? this.history.filter( msg => msg.role === 'user' ).slice( -1 )[0]?.content || null
+            : null;
         if ( resolution?.status === 'multiple' && Array.isArray( resolution.candidates ) && resolution.candidates.length ) {
             this.pendingComposerContactChoices = {
                 prompt: this.history.filter( msg => msg.role === 'user' ).slice( -1 )[0]?.content || this.assistantPrompt || '',
@@ -637,6 +644,36 @@ export class AssistantBoxComponent implements OnInit, OnChanges, OnDestroy {
             }
             this.assistantPrompt = '';
             return;
+        }
+
+        if ( this.pendingComposerContactPrompt && this.isOnComposerPage() ) {
+            const original = this.pendingComposerContactPrompt;
+            this.pendingComposerContactPrompt = null;
+            if ( !this.isNegativeReply( raw ) ) {
+                this.pushUserTurn( raw );
+                this.isLoading = true;
+                this.pendingAction = null;
+                this.showConfirmPrompt = false;
+                this.inlineReply = null;
+                this.pendingComposerContactChoices = null;
+                try {
+                    const drafted = await this.composerFlow.draftFromChat( {
+                        prompt: `${original}\n\nWho it's for: ${raw}`,
+                        pageContext: this.pageContext,
+                        userId: this.userId,
+                        tenantId: this.tenantId,
+                        allowUnknownRecipient: true
+                    } );
+                    this.isLoading = false;
+                    this.handleComposerDraftResult( drafted );
+                } catch ( err: any ) {
+                    this.isLoading = false;
+                    this.pendingComposerRetryPrompt = original;
+                    this.publishChatMessage( 'assistant', this.formatAssistantError( err, 'email drafting' ) );
+                }
+                this.assistantPrompt = '';
+                return;
+            }
         }
 
         if ( this.pendingComposerGreetingContext && this.isOnComposerPage() ) {

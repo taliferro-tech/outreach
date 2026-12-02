@@ -82,6 +82,8 @@ export class AssistantComposerFlowService {
         tenantId: string | null | undefined;
         selectedContactOverride?: Contact | null;
         skipContactResolution?: boolean;
+        /** The reply to "Tell me their company or email address": draft even if they aren't in Network yet. */
+        allowUnknownRecipient?: boolean;
     } ): Promise<ComposerAssistantResult> {
         const prompt = String( args.prompt || '' ).trim();
         const pageContext = args.pageContext;
@@ -115,7 +117,10 @@ export class AssistantComposerFlowService {
             };
         }
 
-        if ( resolution.status === 'none' && !selectedContact ) {
+        // Only when a person was named and couldn't be found. A request that names nobody ("rewrite this
+        // email so it covers the five offer questions") works on the email as it is (Ty, 2026-12-01: it answered
+        // "I couldn't find that contact" to a rewrite of a template with no recipient).
+        if ( resolution.status === 'none' && !selectedContact && resolution.query && !args.allowUnknownRecipient ) {
             return {
                 payload: null,
                 messageHtml: this.helper.normalizeAssistantHtml(
@@ -261,13 +266,11 @@ export class AssistantComposerFlowService {
         userId: string
     ): Promise<ComposerContactResolution> {
         const extracted = this.extractContactHint( prompt );
-        if ( !extracted.query && currentSelectedContact ) {
-            return { status: 'matched', resolvedContact: currentSelectedContact };
+        if ( !extracted.query && !extracted.emailHint ) {
+            // Nobody named: the composer's recipient, or none at all (a template, a rewrite).
+            return { status: 'matched', resolvedContact: currentSelectedContact || null };
         }
-
-        if ( !extracted.query ) {
-            return { status: 'none', resolvedContact: null };
-        }
+        if ( !extracted.query ) extracted.query = extracted.emailHint;
 
         if ( currentSelectedContact && this.matchesCurrentComposerContact( currentSelectedContact, extracted.query, extracted.emailHint ) ) {
             return { status: 'matched', resolvedContact: currentSelectedContact, query: extracted.query };
