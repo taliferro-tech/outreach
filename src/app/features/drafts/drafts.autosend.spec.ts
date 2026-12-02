@@ -1,4 +1,4 @@
-import { autoSendLine, draftsSubtitle } from './drafts.component';
+import { askedForRecently, autoSendLine, draftsSubtitle } from './drafts.component';
 
 describe( 'Drafts with automatic sending (2026-11-05)', () => {
   it( 'says the drafts are waiting on you when automatic sending is off', () => {
@@ -18,5 +18,14 @@ describe( 'Drafts with automatic sending (2026-11-05)', () => {
     const tomorrowNoon = new Date( Date.now() + 86400000 ).toISOString();
     expect( autoSendLine( true, 'Deepak', '', 'noon', tomorrowNoon ) ).toContain( 'Sends by itself tomorrow at' );
     expect( autoSendLine( true, 'Deepak', '', 'immediate', tomorrowNoon ) ).toContain( "during Deepak's business hours" );
+  } );
+} );
+
+describe( 'Drafts: a follow-up you asked for comes first (2026-12-01)', () => {
+  const now = Date.parse( '2026-12-02T04:10:00Z' );
+  it( 'is a recent draft started from a sent email', () => {
+    expect( askedForRecently( { followUpSentEmailId: 'yeFw', lastUpdated: '2026-12-02T04:07:03Z' } as any, now ) ).toBeTrue();
+    expect( askedForRecently( { followUpSentEmailId: 'yeFw', lastUpdated: '2026-11-30T04:07:03Z' } as any, now ) ).toBeFalse();
+    expect( askedForRecently( { lastUpdated: '2026-12-02T04:07:03Z' } as any, now ) ).toBeFalse();
   } );
 } );

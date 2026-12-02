@@ -216,9 +216,11 @@ export class DraftsComponent implements OnInit, OnDestroy {
       if ( !this.hasDraft( thread ) && !stillRewriting ) continue;
       cards.push( this.card( thread, id, stillRewriting ) );
     }
-    // Most engaged first, then the newest draft.
+    // A follow-up you asked for from Sent in the last day comes first (Ty, 2026-12-01: Mellody's sat at the
+    // bottom); then most engaged, then the newest draft.
+    const askedFor = ( card: DraftCard ) => askedForRecently( card.thread, now ) ? 1 : 0;
     const score = ( card: DraftCard ) => ( card.thread.clickCount || 0 ) * 10 + ( card.thread.openCount || 0 );
-    cards.sort( ( a, b ) => score( b ) - score( a ) || String( b.thread.lastUpdated || '' ).localeCompare( String( a.thread.lastUpdated || '' ) ) );
+    cards.sort( ( a, b ) => askedFor( b ) - askedFor( a ) || score( b ) - score( a ) || String( b.thread.lastUpdated || '' ).localeCompare( String( a.thread.lastUpdated || '' ) ) );
     this.cards = cards;
     this.warm = cards.filter( ( card ) => card.warm && !card.heldUntil );
     this.first = cards.filter( ( card ) => !card.warm && !card.heldUntil );
@@ -734,3 +736,9 @@ function sendLine ( kind: DraftKind, replied: boolean, first: string, heldUntil:
   return `If approved, sends on a weekday during ${ first }'s business hours.`;
 }
 
+/** A follow-up drafted at your request from a sent email (Sent's button), in the last 24 hours. */
+export function askedForRecently ( thread: MomentumThread, now = Date.now() ): boolean {
+  const sentEmailId = ( thread as { followUpSentEmailId?: string; } ).followUpSentEmailId;
+  const at = Date.parse( String( thread.lastUpdated || '' ) );
+  return !!sentEmailId && Number.isFinite( at ) && now - at < 24 * 60 * 60 * 1000;
+}

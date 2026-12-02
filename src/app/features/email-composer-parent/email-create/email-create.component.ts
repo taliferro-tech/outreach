@@ -1932,10 +1932,12 @@ export class EmailCreateComponent extends TopDogComponent implements OnInit, OnD
       htmlContent += `<br><br>${signature}`;
     }
 
-    htmlContent += this.footer;
+    // A one-to-one email sent from here carries no "(c) 2026 ... Unsubscribe" + address footer (Ty, 2026-12-01);
+    // the server leaves it off for `personal`. An approved draft sent by the automated send still gets it.
     htmlContent = this.getReplacements( htmlContent, signature );
 
     return {
+      personal: true,
       to: this.emailForm.value.to,
       contactId: this.selectedContact?.id || '',
       contactName: this.selectedContact ? `${this.selectedContact.firstName}` : 'No contact name',
