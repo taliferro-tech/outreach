@@ -12,6 +12,11 @@ describe( 'Sent: scanner clicks and opens', () => {
     expect( personClicks( [at( 10 ), at( 200 ), at( 3600 ), at( 3601 ), at( 7200 )], sent ) ).toBe( 2 );
   } );
 
+  it( 'reads the server\'s Firestore times ({_seconds}): Mellody Hobson, 2026-12-01', () => {
+    const fs = ( seconds: number ) => ( { url: 'x', timestamp: { _seconds: Math.floor( sent.getTime() / 1000 + seconds ), _nanoseconds: 0 } } );
+    expect( personClicks( [fs( 29 ), fs( 29 ), fs( 29 ), fs( 219 ), fs( 219 ), fs( 219 )], sent ) ).toBe( 0 );
+  } );
+
   it( 'counts clicks with no time, as before', () => {
     expect( personClicks( [{ url: 'x' }, { url: 'y', timestamp: null }], sent ) ).toBe( 2 );
     expect( personClicks( undefined, sent ) ).toBe( 0 );

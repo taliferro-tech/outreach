@@ -179,6 +179,8 @@ function timeOf ( value: any ): number {
   if ( !value ) return 0;
   if ( typeof value.toDate === 'function' ) return value.toDate().getTime();
   if ( value.seconds ) return value.seconds * 1000;
+  // The server's JSON spells a Firestore time {_seconds}; unread, every click looked undated and counted (Mellody's 6 scanner clicks, 12-01).
+  if ( value._seconds ) return value._seconds * 1000;
   return Date.parse( String( value ) ) || 0;
 }
 
