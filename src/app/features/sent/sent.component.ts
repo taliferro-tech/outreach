@@ -187,12 +187,14 @@ export class SentComponent implements OnInit, OnDestroy {
   }
 
   followUpState ( row: SentRow ): FollowUpState | null {
-    return this.followUps.get( row.contactId || row.id ) || null;
+    // The email's own key too: a person added to Network on the letter page has a contact id the list row
+    // doesn't (Ty, 2026-12-01: Maggie Gray's follow-up was drafting for 27 s with no spinner, then no "ready").
+    return this.followUps.get( row.id ) || ( row.contactId ? this.followUps.get( row.contactId ) : undefined ) || null;
   }
 
   async draftFollowUp ( row: SentRow ): Promise<void> {
-    // Keyed by the contact, or by the email when the person isn't a contact yet (the server adds them).
-    const key = row.contactId || row.id;
+    // Keyed by the email (the letter page and the list share it), so the button shows drafting and ready.
+    const key = row.id;
     if ( !this.tenantId || !key || this.followUps.has( key ) ) return;
     this.followUps.set( key, 'drafting' );
     this.refreshOpen();
