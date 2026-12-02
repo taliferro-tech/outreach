@@ -126,7 +126,8 @@ export class SentComponent implements OnInit, OnDestroy {
 
   private refreshOpen (): void {
     this.openRow = this.openId ? this.rows.find( ( row ) => row.id === this.openId ) || null : null;
-    this.openFollowUp = this.openRow ? this.followUpState( this.openRow ) : null;
+    // By the email id too, so a click made before the list loaded shows "drafting" at once.
+    this.openFollowUp = ( this.openId && this.followUps.get( this.openId ) ) || ( this.openRow ? this.followUpState( this.openRow ) : null );
   }
 
   private get opts () {
@@ -142,7 +143,8 @@ export class SentComponent implements OnInit, OnDestroy {
       // The design's three first, then anything else that actually sent.
       const order: SentBy[] = ['catalyst', 'manual', 'inbox_reply', 'reviewed_reply', 'maya', 'campaign', 'hot_lead'];
       this.byOptions = [{ id: 'all', label: 'Anyone' }, ...order.filter( ( id ) => present.has( id ) || ['catalyst', 'manual', 'reviewed_reply'].includes( id ) ).map( ( id ) => ( { id, label: SENT_BY_LABELS[id] } ) )];
-      for ( const row of this.rows ) if ( row.hasDraft && row.contactId ) this.followUps.set( row.contactId, 'ready' );
+      // A draft already waiting reads as ready, unless one is being drafted right now.
+      for ( const row of this.rows ) if ( row.hasDraft && row.contactId && this.followUps.get( row.id ) !== 'drafting' ) this.followUps.set( row.contactId, 'ready' );
       this.rebuild();
       this.refreshOpen();
     } catch ( error: any ) {

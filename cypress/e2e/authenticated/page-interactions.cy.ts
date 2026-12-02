@@ -65,8 +65,12 @@ describe('Mail pages', () => {
     cy.loginAsTestUser('/drafts');
     cy.wait('@bootstrap', { timeout: 20000 });
     cy.contains('.section-head h2', 'Follow-ups to people who engaged').parent().should('contain', '1');
-    cy.contains('.section-head h2', 'First emails');
     cy.get('[data-cy="draft-theo"]').should('contain', 'Follow-up · email 5').and('contain', 'Clicked 8×').and('contain', 'Why the Marketing Assistant wrote this');
+    // One group at a time (2026-12-01): the others are a tap away at the top.
+    cy.get('[data-cy="drafts-views"]').should('contain', 'Follow-ups').and('contain', 'First emails').and('contain', 'Held: emailed recently');
+    cy.get('[data-cy="draft-willy"]').should('not.exist');
+    cy.get('[data-cy="drafts-view-first"]').click();
+    cy.contains('.section-head h2', 'First emails');
     cy.get('[data-cy="draft-willy"]').should('contain', 'First email').and('contain', 'No emails yet.');
     cy.contains('.sidebar__item', 'Drafts').find('.sidebar__badge').should('have.text', '3');
     cy.contains('.sidebar__item', 'Outbox').find('.sidebar__badge').should('have.text', '1');
@@ -75,11 +79,13 @@ describe('Mail pages', () => {
   it('holds drafts to people emailed in the last few days, and discards them all on confirm', () => {
     cy.loginAsTestUser('/drafts');
     cy.wait('@bootstrap', { timeout: 20000 });
+    cy.get('[data-cy="drafts-view-first"]').click();
+    cy.get('[data-cy="draft-approve-willy"]').should('not.be.disabled');
+    cy.get('[data-cy="drafts-view-held"]').click();
     cy.get('[data-cy="drafts-held"]').should('contain', 'Held: emailed recently');
     cy.get('[data-cy="draft-laurie"]').should('contain', 'You emailed Laurie 14 times this week');
     cy.get('[data-cy="draft-held-laurie"]').should('contain', 'Held until');
     cy.get('[data-cy="draft-approve-laurie"]').should('be.disabled');
-    cy.get('[data-cy="draft-approve-willy"]').should('not.be.disabled');
     cy.get('[data-cy="drafts-discard-held"]').click();
     cy.get('[data-cy="drafts-discard-held-confirm"]').click();
     cy.wait('@discard').its('request.url').should('contain', '/laurie/');
@@ -89,6 +95,7 @@ describe('Mail pages', () => {
   it('never shows the old AI footer on a stored draft', () => {
     cy.loginAsTestUser('/drafts');
     cy.wait('@bootstrap', { timeout: 20000 });
+    cy.get('[data-cy="drafts-view-first"]').click();
     cy.get('[data-cy="draft-willy"]').should('contain', 'Hi Willy, a quick question.')
       .and('not.contain', 'better at putting it into words').and('not.contain', 'Marketing Director');
   });
@@ -140,6 +147,7 @@ describe('Mail pages', () => {
     }).as('preview');
     cy.loginAsTestUser('/drafts');
     cy.wait('@bootstrap', { timeout: 20000 });
+    cy.get('[data-cy="drafts-view-first"]').click();
     cy.get('[data-cy="draft-template-willy"]').should('have.text', 'Personal note');
     cy.get('[data-cy="draft-template-theo"]').should('not.exist');
     cy.get('[data-cy="draft-preview-willy"]').click();
@@ -202,6 +210,7 @@ describe('Mail pages', () => {
   it('Approve moves it to Outbox with a toast', () => {
     cy.loginAsTestUser('/drafts');
     cy.wait('@bootstrap', { timeout: 20000 });
+    cy.get('[data-cy="drafts-view-first"]').click();
     cy.get('[data-cy="draft-approve-willy"]').click();
     cy.wait('@approve');
     cy.get('[data-cy="draft-willy"]').should('not.exist');
@@ -219,6 +228,7 @@ describe('Mail pages', () => {
   it('Discard can be undone', () => {
     cy.loginAsTestUser('/drafts');
     cy.wait('@bootstrap', { timeout: 20000 });
+    cy.get('[data-cy="drafts-view-first"]').click();
     cy.get('[data-cy="draft-willy"]').find('button[aria-label="More actions"]').click();
     cy.get('[data-cy="draft-discard-willy"]').click();
     cy.get('[data-cy="draft-willy"]').should('not.exist');

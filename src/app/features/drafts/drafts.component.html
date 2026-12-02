@@ -23,7 +23,13 @@
     <span>Approved emails are in <a routerLink="/outbox">Outbox</a>. The Marketing Assistant will put new drafts here.</span>
   </div>
 
-  <ng-container *ngIf="warm.length">
+  <nav class="drafts-views" *ngIf="views.length > 1 && !selecting" aria-label="Which drafts" data-cy="drafts-views">
+    <button type="button" class="pill pill--40" *ngFor="let v of views" [class.is-on]="view === v.id" [attr.aria-pressed]="view === v.id" (click)="setView(v.id)" [attr.data-cy]="'drafts-view-' + v.id">
+      {{ v.label }} <span class="drafts-views__count">{{ v.count }}</span>
+    </button>
+  </nav>
+
+  <ng-container *ngIf="warm.length && (view === 'warm' || selecting)">
     <div class="section-head">
       <h2>Follow-ups to people who engaged</h2>
       <span>{{ warm.length }} · review these first</span>
@@ -31,7 +37,7 @@
     <ng-container *ngTemplateOutlet="list; context: { $implicit: warm }"></ng-container>
   </ng-container>
 
-  <ng-container *ngIf="first.length">
+  <ng-container *ngIf="first.length && (view === 'first' || selecting)">
     <div class="section-head">
       <h2>First emails</h2>
       <span>{{ first.length }} new {{ first.length === 1 ? 'person' : 'people' }} Marketing Assistant found</span>
@@ -40,7 +46,7 @@
   </ng-container>
 
   <!-- Held by the contact cap: emailed in the last few days with no reply (2026-10-27). -->
-  <ng-container *ngIf="held.length">
+  <ng-container *ngIf="held.length && (view === 'held' || selecting)">
     <div class="section-head" data-cy="drafts-held">
       <h2>Held: emailed recently</h2>
       <span>{{ held.length }} · they heard from you in the last few days and haven't replied, so these can't send yet</span>
@@ -126,7 +132,7 @@
   <div class="drafts-selectbar" *ngIf="selecting" role="region" aria-label="Selected drafts" data-cy="drafts-selectbar">
     <ng-container *ngIf="!confirmBulk; else bulkConfirm">
       <strong aria-live="polite">{{ checkedCount }} selected</strong>
-      <button type="button" class="pill pill--40" [disabled]="!!bulkWorking" (click)="toggleAll()" data-cy="drafts-select-all">{{ allChecked ? 'Clear all ' + cards.length : 'Select all ' + cards.length }}</button>
+      <button type="button" class="pill pill--40" [disabled]="!!bulkWorking" (click)="toggleAll()" data-cy="drafts-select-all">{{ allChecked ? 'Clear all ' + shown.length : 'Select all ' + shown.length }}</button>
       <span class="drafts-selectbar__spacer"></span>
       <button type="button" class="pill pill--40" [disabled]="!!bulkWorking" (click)="stopSelecting()">Cancel</button>
       <button type="button" class="pill pill--40 pill--danger" appWriteAction="delete these drafts" [disabled]="!checkedCount || !!bulkWorking" (click)="confirmBulk = 'discard'" data-cy="drafts-delete-selected">

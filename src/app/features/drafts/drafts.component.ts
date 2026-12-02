@@ -106,6 +106,16 @@ export class DraftsComponent implements OnInit, OnDestroy {
   first: DraftCard[] = [];
   /** Drafts to people the contact cap is holding (todd-backend momentum.contact-cap.js). */
   held: DraftCard[] = [];
+  /**
+   * Which group shows (Ty, 2026-12-01: the held drafts he was working on sat at the bottom of a long page).
+   * Opens on the group holding a follow-up you just asked for from Sent, else the first with drafts.
+   */
+  view: DraftsView = 'warm';
+  views: { id: DraftsView; label: string; count: number; }[] = [];
+  /** The drafts on screen: the group showing, or every draft while selecting (Select shows all groups). */
+  shown: DraftCard[] = [];
+  /** The group you picked; shown again as soon as it has drafts (an Undo after its last discard). */
+  private preferredView: DraftsView | null = null;
   confirmDiscardHeld = false;
   discardingHeld = false;
   private recentSends: Record<string, { count: number; lastSentAt: string; }> = {};
@@ -225,6 +235,7 @@ export class DraftsComponent implements OnInit, OnDestroy {
     this.warm = cards.filter( ( card ) => card.warm && !card.heldUntil );
     this.first = cards.filter( ( card ) => !card.warm && !card.heldUntil );
     this.held = cards.filter( ( card ) => !!card.heldUntil );
+    this.pickView( now );
     this.autoSendCount = cards.filter( ( card ) => card.sendsByItself ).length;
     const autoSendOn = !!this.autoSend && this.autoSend.mode !== 'off';
     this.settingsLink = autoSendOn ? 'Automatic sending settings' : 'Let the Marketing Assistant send on its own';
@@ -385,6 +396,7 @@ export class DraftsComponent implements OnInit, OnDestroy {
     this.selecting = true;
     this.checkedIds = new Set();
     this.confirmBulk = null;
+    this.pickView();
     this.syncChecked();
   }
 
@@ -393,6 +405,7 @@ export class DraftsComponent implements OnInit, OnDestroy {
     this.selecting = false;
     this.checkedIds = new Set();
     this.confirmBulk = null;
+    this.pickView();
     this.syncChecked();
   }
 
@@ -403,9 +416,35 @@ export class DraftsComponent implements OnInit, OnDestroy {
     this.syncChecked();
   }
 
-  /** Checks every draft on the page, or clears them when all are. */
+  /** Shows one group of drafts; a selection doesn't carry over to drafts you can't see. */
+  setView ( view: DraftsView ): void {
+    if ( view === this.view ) return;
+    this.view = view;
+    this.preferredView = view;
+    this.checkedIds = new Set();
+    this.confirmBulk = null;
+    this.pickView();
+    this.syncChecked();
+  }
+
+  private pickView ( now = Date.now() ): void {
+    const groups: Record<DraftsView, DraftCard[]> = { warm: this.warm, first: this.first, held: this.held };
+    this.views = ( [
+      { id: 'warm', label: 'Follow-ups', count: this.warm.length },
+      { id: 'first', label: 'First emails', count: this.first.length },
+      { id: 'held', label: 'Held: emailed recently', count: this.held.length },
+    ] as { id: DraftsView; label: string; count: number; }[] ).filter( ( view ) => view.count > 0 );
+    const asked = this.cards.find( ( card ) => askedForRecently( card.thread, now ) );
+    const askedView: DraftsView | null = !asked ? null : asked.heldUntil ? 'held' : asked.warm ? 'warm' : 'first';
+    if ( !this.preferredView && askedView ) this.preferredView = askedView;
+    const wanted = this.preferredView || this.view;
+    this.view = groups[wanted].length ? wanted : this.views[0]?.id || 'warm';
+    this.shown = this.selecting ? this.cards : groups[this.view];
+  }
+
+  /** Checks every draft in the group showing, or clears them when all are. */
   toggleAll (): void {
-    this.checkedIds = this.allChecked ? new Set() : new Set( this.cards.map( ( card ) => card.id ) );
+    this.checkedIds = this.allChecked ? new Set() : new Set( this.shown.map( ( card ) => card.id ) );
     this.confirmBulk = null;
     this.syncChecked();
   }
@@ -417,7 +456,7 @@ export class DraftsComponent implements OnInit, OnDestroy {
     this.checkedCount = checked.length;
     this.checkedApprovable = checked.filter( ( card ) => this.approvable( card ) ).length;
     this.checkedRewritable = checked.filter( ( card ) => !card.rewriting && !this.working.has( card.id ) ).length;
-    this.allChecked = this.cards.length > 0 && checked.length === this.cards.length;
+    this.allChecked = this.shown.length > 0 && this.shown.every( ( card ) => this.checkedIds.has( card.id ) );
   }
 
   private approvable ( card: DraftCard ): boolean {
@@ -737,6 +776,8 @@ function sendLine ( kind: DraftKind, replied: boolean, first: string, heldUntil:
 }
 
 /** A follow-up drafted at your request from a sent email (Sent's button), in the last 24 hours. */
+export type DraftsView = 'warm' | 'first' | 'held';
+
 export function askedForRecently ( thread: MomentumThread, now = Date.now() ): boolean {
   const sentEmailId = ( thread as { followUpSentEmailId?: string; } ).followUpSentEmailId;
   const at = Date.parse( String( thread.lastUpdated || '' ) );

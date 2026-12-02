@@ -341,3 +341,8 @@
   border-radius: 16px;
   background: #f6f6f4;
 }
+
+/* Which group of drafts shows (Ty, 2026-12-01): one at a time, so held drafts aren't at the bottom of a long page. */
+.drafts-views { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
+.drafts-views .pill.is-on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.drafts-views__count { margin-left: 6px; opacity: .7; font-weight: 600; }

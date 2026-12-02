@@ -175,8 +175,16 @@ export class SentLetterComponent implements OnChanges, OnDestroy {
     return 'No open yet. Try a different subject in about a week.';
   }
 
+  /**
+   * Works from the letter alone: opened from a link, the list (and its row) can still be loading
+   * (Ty, 2026-12-01: clicks did nothing for the 6 s the list took, then "ready" appeared).
+   */
   follow (): void {
-    if ( this.row ) this.draftFollowUp.emit( { ...this.row, contactId: this.contactId || this.row.contactId } );
+    const base: SentRow = this.row || {
+      id: this.emailId, contactId: '', email: this.email, name: this.name || this.email, company: this.company, subject: this.subject,
+      sentAt: null, meta: '', by: 'manual', opens: 0, clicks: 0, group: 'none', activity: '', next: '', hasDraft: false,
+    };
+    this.draftFollowUp.emit( { ...base, id: base.id || this.emailId, contactId: this.contactId || base.contactId } );
   }
 
   /** Saves the person as a Network contact, company filled in. */
