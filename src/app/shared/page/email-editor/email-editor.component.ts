@@ -354,8 +354,26 @@ export class EmailEditorComponent
     [stage: string]: { subject: string; body: string; };
   } | null = null;
 
-  @ViewChild( 'editorRef', { static: false } )
   editorRef!: ElementRef<HTMLDivElement>;
+
+  /**
+   * The editor box is rebuilt each time Code view closes. Fill it the moment it exists
+   * (Ty, 2026-12-03): a redraw timed before the new box existed left it empty, and the next
+   * keystroke saved that empty box over the email.
+   */
+  @ViewChild( 'editorRef', { static: false } )
+  set editorRefFromView ( ref: ElementRef<HTMLDivElement> | undefined ) {
+    const rebuilt = !!ref && ref !== this.editorRef;
+    if ( ref ) this.editorRef = ref;
+    if ( rebuilt && !this.isCodeView ) this.updateEditorContent( true );
+  }
+
+  /** Code view's textarea: its text is read directly when switching back (Ty, 2026-12-03). */
+  @ViewChild( 'codeRef', { static: false } )
+  codeRef?: ElementRef<HTMLTextAreaElement>;
+
+  /** Where the cursor was before the image picker opened (it takes the focus away). */
+  private savedRange: Range | null = null;
 
   private _htmlContent: string = '';
 
@@ -517,6 +535,9 @@ export class EmailEditorComponent
   toggleView () {
     if ( !this.isCodeView ) {
       this._htmlContent = this.editorRef.nativeElement.innerHTML;
+    } else if ( this.codeRef ) {
+      // Straight from the code box, whatever the bindings did (Ty, 2026-12-03: back in the editor the text was gone).
+      this._htmlContent = this.codeRef.nativeElement.value;
     }
 
     this.isCodeView = !this.isCodeView;
@@ -578,10 +599,50 @@ export class EmailEditorComponent
     this.selectedFont = font;
   }
 
+  /** Remembers the cursor in the editor before the image picker takes the focus. */
+  saveSelection (): void {
+    const selection = window.getSelection();
+    const editor = this.editorRef?.nativeElement;
+    if ( selection && selection.rangeCount && editor && editor.contains( selection.getRangeAt( 0 ).commonAncestorContainer ) ) {
+      this.savedRange = selection.getRangeAt( 0 ).cloneRange();
+    } else {
+      this.savedRange = null;
+    }
+  }
+
   insertImage ( event: Event ) {
     const input = event.target as HTMLInputElement;
     if ( input.files && input.files[0] && this.editorRef ) {
       this.uploadFile( input.files[0] );
+    }
+    // The same file can be picked again after a failure.
+    input.value = '';
+  }
+
+  /**
+   * Puts markup where the cursor was (or at the end), even when the browser's insert command
+   * does nothing because the editor lost focus (Ty, 2026-12-03: an uploaded image and later pastes went nowhere).
+   */
+  private insertAtCursor ( markup: string, range: Range | null = null ): void {
+    const editor = this.editorRef?.nativeElement;
+    if ( !editor ) return;
+    const selection = window.getSelection();
+    const live = selection && selection.rangeCount && editor.contains( selection.getRangeAt( 0 ).commonAncestorContainer ) ? selection.getRangeAt( 0 ) : null;
+    const target = range && editor.contains( range.commonAncestorContainer ) ? range : live;
+    const before = editor.innerHTML;
+    if ( target && selection ) {
+      selection.removeAllRanges();
+      selection.addRange( target );
+      document.execCommand( 'insertHTML', false, markup );
+    }
+    if ( editor.innerHTML !== before ) return;
+    // The command did nothing: insert by hand at the range, else at the end.
+    const fragment = document.createRange().createContextualFragment( markup );
+    if ( target ) {
+      target.deleteContents();
+      target.insertNode( fragment );
+    } else {
+      editor.appendChild( fragment );
     }
   }
 
@@ -682,7 +743,9 @@ export class EmailEditorComponent
 
   uploadFile ( file: File ) {
     const folder = this.userId ? `uploads/${this.userId}` : `uploads`;
-    const storageRef = ref( this.storage, `${folder}/${file.name}` );
+    // A unique name: two uploads called logo.png must not replace each other.
+    const safeName = `${ Date.now() }-${ String( file.name || 'image' ).replace( /[^\w.-]+/g, '-' ) }`;
+    const storageRef = ref( this.storage, `${folder}/${safeName}` );
     const uploadTask = uploadBytesResumable( storageRef, file );
 
     uploadTask.on(
@@ -694,12 +757,19 @@ export class EmailEditorComponent
       },
       ( error ) => {
         this.logger.error( 'Upload error:', error );
+        this.uploadProgress = 0;
+        this.notificationService.show( 'Image didn’t upload', error?.message || 'Try again, or paste the image link instead.', 'error' );
       },
       () => {
         getDownloadURL( uploadTask.snapshot.ref ).then( ( downloadURL ) => {
-          document.execCommand( 'insertImage', false, downloadURL );
+          this.uploadProgress = 0;
+          this.insertAtCursor( `<img src="${ downloadURL.replace( /"/g, '&quot;' ) }" alt="">`, this.savedRange );
+          this.savedRange = null;
           this.fitImages();
           this.onInput();
+        } ).catch( ( error ) => {
+          this.uploadProgress = 0;
+          this.notificationService.show( 'Image didn’t upload', error?.message || 'Try again.', 'error' );
         } );
       }
     );
@@ -1100,17 +1170,15 @@ export class EmailEditorComponent
       return;
     }
 
-    if ( html ) {
-      const cleaned = this.sanitizePastedHtml( html );
-      document.execCommand( 'insertHTML', false, cleaned );
-    } else if ( text ) {
-      const escaped = text
-        .replace( /&/g, '&amp;' )
-        .replace( /</g, '&lt;' )
-        .replace( />/g, '&gt;' )
-        .replace( /\n/g, '<br>' );
-      document.execCommand( 'insertHTML', false, escaped );
-    }
+    const escaped = String( text || '' )
+      .replace( /&/g, '&amp;' )
+      .replace( /</g, '&lt;' )
+      .replace( />/g, '&gt;' )
+      .replace( /\n/g, '<br>' );
+    const cleaned = html ? this.sanitizePastedHtml( html ) : '';
+    // Rich text that cleans down to nothing (some apps' clipboard markup) falls back to the plain text.
+    const markup = cleaned.replace( /<[^>]+>/g, '' ).trim() || /<img/i.test( cleaned ) ? cleaned : escaped;
+    if ( markup ) this.insertAtCursor( markup );
 
     this.onInput();
     this.fitImages();
@@ -1124,7 +1192,7 @@ export class EmailEditorComponent
       editor.innerHTML = markup;
       return;
     }
-    document.execCommand( 'insertHTML', false, markup );
+    this.insertAtCursor( markup );
   }
 
   sanitizePastedHtml ( html: string ): string {

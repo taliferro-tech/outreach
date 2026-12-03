@@ -11,7 +11,7 @@
       <button type="button" class="tool" (click)="createList('insertUnorderedList')" title="Bulleted list">•</button>
       <button type="button" class="tool" (click)="createList('insertOrderedList')" title="Numbered list">1.</button>
       <button type="button" class="tool" (click)="createLink()" title="Link">Link</button>
-      <label class="tool" for="fileInput" title="Insert image">Image</label>
+      <label class="tool" for="fileInput" title="Insert image" (mousedown)="saveSelection()">Image</label>
       <input type="file" id="fileInput" class="d-none" (change)="insertImage($event)" accept="image/*" title="Upload Image">
       <button type="button" class="tool" [class.is-on]="showMoreTools" (click)="showMoreTools = !showMoreTools" [attr.aria-expanded]="showMoreTools" title="More formatting">More ▾</button>
     </div>
@@ -70,6 +70,6 @@
   <div *ngIf="!isCodeView" contenteditable="true" class="editor border p-2" data-demo="email-editor-canvas" (input)="onInput()" #editorRef (paste)="onPaste($event)"></div>
   <div *ngIf="isCodeView">
     <!-- Code View (textarea) -->
-    <textarea [(ngModel)]="htmlContent" (ngModelChange)="onInput()" class="code-editor border p-2" rows="12 " cols="100"></textarea>
+    <textarea #codeRef [(ngModel)]="htmlContent" (ngModelChange)="onInput()" class="code-editor border p-2" rows="12 " cols="100"></textarea>
   </div>
 </div>
