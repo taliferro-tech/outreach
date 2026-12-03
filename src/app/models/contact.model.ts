@@ -63,6 +63,9 @@ export interface Company {
 export interface Contact {
   id: string;
   firstName: string;
+  /** Why this person is in Network (client, investor, partner…), set in Network or the composer; drafts write for it. */
+  angle?: string;
+  angleNote?: string;
   middleName?: string;
   lastName: string;
   profession?: string;

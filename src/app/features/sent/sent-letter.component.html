@@ -21,6 +21,9 @@
       @if (company) {
         <p class="before__line"><span class="before__label">Company</span><tt-contact kind="company" [value]="company"></tt-contact>@if (companyGuessed) { <span class="before__note">from their email address</span> }</p>
       }
+      @if (plan) {
+        <p class="before__line" data-cy="sent-letter-plan"><span class="before__label">Follow-up</span>@if (followUp === 'ready' || row?.hasDraft) { <a routerLink="/drafts">{{ plan }}</a> } @else { {{ plan }} }</p>
+      }
       <p class="before__line"><span class="before__label">Next step</span>{{ nextStep }}</p>
       @if (tip?.tip) {
         <p class="before__line"><span class="before__label">Relationship tip</span>{{ tip?.tip }}</p>

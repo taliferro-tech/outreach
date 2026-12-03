@@ -34,6 +34,16 @@
         </div>
         <button type="button" class="recipients__ccbcc" (click)="showCcBcc = !showCcBcc">Cc · Bcc</button>
       </div>
+      <div class="recipients__row recipients__angle" *ngIf="queue.length === 0 && !isSequenceEditMode && selectedContact?.id" data-testid="composer-angle">
+        <span class="recipients__label">Angle</span>
+        <div class="recipients__field angle">
+          <div class="angle__pills" role="group" aria-label="Angle">
+            <button *ngFor="let option of angleOptions" type="button" class="angle__pill" [class.is-on]="selectedContact?.angle === option.key" [attr.aria-pressed]="selectedContact?.angle === option.key" [disabled]="angleSaving" appWriteAction="set the angle" (click)="setAngle(option.key)">{{ option.label }}</button>
+          </div>
+          <input type="text" class="angle__note" placeholder="Note on the angle (optional): met at TCV, wants the contract math" maxlength="300" [value]="selectedContact?.angleNote || ''" (blur)="saveAngleNote($any($event.target).value)" (keydown.enter)="$any($event.target).blur()" aria-label="Note on the angle" />
+          <div *ngIf="angleError" class="recipients__error">{{ angleError }}</div>
+        </div>
+      </div>
       <div class="recipients__row" *ngIf="queue.length > 0 && !isSequenceEditMode">
         <label for="campaignName">Campaign</label>
         <div class="recipients__field">

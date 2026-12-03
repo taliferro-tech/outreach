@@ -2,9 +2,10 @@ import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router, RouterModule } from '@angular/router';
-import { Subscription, combineLatest, filter, take } from 'rxjs';
+import { Subscription, combineLatest, filter, firstValueFrom, take } from 'rxjs';
 
 import { OutreachAuthService } from '../../services/outreach-auth.service';
+import { OutreachApiService } from '../../services/outreach-api.service';
 import { BrowseNoticeComponent } from '../../shared/write-access/browse-notice.component';
 import { WriteActionDirective } from '../../shared/write-access/write-action.directive';
 import { PreloaderComponent } from '../../shared/preloader/preloader.component';
@@ -55,6 +56,7 @@ const GROUPS: Array<{ id: SentGroup; title: string; hint: string; }> = [
 export class SentComponent implements OnInit, OnDestroy {
   private readonly auth = inject( OutreachAuthService );
   private readonly sent = inject( SentService );
+  private readonly api = inject( OutreachApiService );
   private readonly router = inject( Router );
   private readonly route = inject( ActivatedRoute );
   private subscription?: Subscription;
@@ -201,9 +203,11 @@ export class SentComponent implements OnInit, OnDestroy {
     this.followUps.set( key, 'drafting' );
     this.refreshOpen();
     try {
-      await this.sent.draftFollowUp( row.contactId || '', this.opts, row.id );
+      const draft = await this.sent.draftFollowUp( row.contactId || '', this.opts, row.id );
       this.followUps.set( key, 'ready' );
       this.refreshOpen();
+      // Straight into the editor (Ty, 2026-12-02), with the contact's angle shown there; Drafts keeps a copy.
+      if ( await this.openInEditor( row, draft ) ) return;
       this.toast = { text: `The Marketing Assistant drafted a follow-up to ${ row.name }.`, action: { label: 'Review in Drafts', link: '/drafts' } };
     } catch ( error: any ) {
       this.followUps.delete( key );
@@ -214,6 +218,28 @@ export class SentComponent implements OnInit, OnDestroy {
         return;
       }
       this.toast = { text: String( error?.error?.message || `The Marketing Assistant couldn't draft a follow-up to ${ row.name }.` ) };
+    }
+  }
+
+  /** Opens a drafted follow-up in the composer, as Drafts' Edit does. False when it can't. */
+  private async openInEditor ( row: SentRow, draft: { contactId: string; draftSubject: string; draftBody: string; } ): Promise<boolean> {
+    if ( !draft.contactId || !draft.draftBody ) return false;
+    try {
+      const response = await firstValueFrom( this.api.createMomentumComposerHandoff( draft.contactId, {
+        draftSubject: draft.draftSubject,
+        draftBody: draft.draftBody,
+        companyName: row.company,
+        returnRoute: '/drafts',
+        returnThreadId: draft.contactId,
+        draftKind: 'outbound',
+      }, this.opts ) );
+      const reviewRoute = String( ( response as any )?.data?.reviewRoute || '' );
+      if ( !reviewRoute ) return false;
+      const url = new URL( reviewRoute, window.location.origin );
+      await this.router.navigateByUrl( `${ url.pathname }${ url.search }` );
+      return true;
+    } catch {
+      return false;
     }
   }
 

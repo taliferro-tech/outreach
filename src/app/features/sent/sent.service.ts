@@ -107,11 +107,18 @@ export class SentService {
   /** Asks the Marketing Assistant for a follow-up to this sent email; it lands in Drafts as "Re: <subject>",
    *  following the relationship tip (momentum.assist-draft.js + momentum.followup-source.js). Works without a
    *  thread or a contact (campaign and Catalyst emails have neither). */
-  async draftFollowUp ( contactId: string, opts: { tenantId: string; userId?: string; userEmail?: string; }, sentEmailId = '' ): Promise<void> {
+  /** Drafts the follow-up; returns the draft (its thread: contactId, draftSubject, draftBody) when the server sends it. */
+  async draftFollowUp ( contactId: string, opts: { tenantId: string; userId?: string; userEmail?: string; }, sentEmailId = '' ): Promise<{ contactId: string; draftSubject: string; draftBody: string; }> {
     let headers = new HttpHeaders().set( 'x-tenant-id', opts.tenantId );
     if ( opts.userId ) headers = headers.set( 'x-user-id', opts.userId );
     if ( opts.userEmail ) headers = headers.set( 'x-user-email', opts.userEmail );
-    await firstValueFrom( this.http.post( `${ environment.backendURL }/outreach/momentum-threads/draft-assist`, { contactId, sentEmailId, purpose: 'follow_up' }, { headers } ) );
+    const response = await firstValueFrom( this.http.post<{ data?: any; }>( `${ environment.backendURL }/outreach/momentum-threads/draft-assist`, { contactId, sentEmailId, purpose: 'follow_up' }, { headers } ) );
+    const thread = response?.data?.thread || response?.data || {};
+    return {
+      contactId: String( thread.contactId || contactId || '' ),
+      draftSubject: String( thread.draftSubject || '' ),
+      draftBody: String( thread.draftBody || '' ),
+    };
   }
 
   /** One sent email to read (GET /outreach/sent-emails/:id, Ty 2026-11-29). */

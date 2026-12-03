@@ -64,6 +64,8 @@ export class SentLetterComponent implements OnChanges, OnDestroy {
   tip: SentTip | null = null;
   companyGuessed = false;
   nextStep = '';
+  /** "A follow-up draft is waiting in Drafts." / "The Marketing Assistant follows up Wed, Dec 3." / "Nothing planned yet." */
+  plan = '';
   firstName = '';
   addLabel = 'Add them to Network';
   adding = false;
@@ -72,7 +74,7 @@ export class SentLetterComponent implements OnChanges, OnDestroy {
   private frameObserver?: ResizeObserver;
 
   ngOnChanges ( changes: SimpleChanges ): void {
-    if ( changes['row'] || changes['emailId'] ) this.fill();
+    if ( changes['row'] || changes['emailId'] || changes['followUp'] ) this.fill();
     if ( changes['emailId'] ) {
       void this.load();
       void this.loadTip();
@@ -136,6 +138,7 @@ export class SentLetterComponent implements OnChanges, OnDestroy {
     this.firstName = contact?.firstName || ( this.name.includes( '@' ) ? '' : this.name.split( ' ' )[0] ) || '';
     this.addLabel = `Add ${ this.firstName || 'them' } to Network`;
     this.nextStep = this.buildNextStep();
+    this.plan = this.buildPlan();
     this.subject = this.letter?.subject || this.row?.subject || '';
     this.when = this.row?.meta || '';
     this.activity = this.row?.activity || '';
@@ -163,6 +166,16 @@ export class SentLetterComponent implements OnChanges, OnDestroy {
     doc.addEventListener( 'keydown', ( event: KeyboardEvent ) => {
       if ( event.key === 'Escape' ) document.dispatchEvent( new KeyboardEvent( 'keydown', { key: 'Escape', bubbles: true } ) );
     } );
+  }
+
+  /**
+   * Whether a follow-up is already on its way (Ty, 2026-12-02: "I don't think there is any indication").
+   * From the list's row: a draft waiting, the Marketing Assistant's next date, or nothing.
+   */
+  private buildPlan (): string {
+    if ( this.followUp === 'ready' || this.row?.hasDraft ) return 'A follow-up draft is waiting in Drafts.';
+    if ( this.row?.next ) return `${ this.row.next }.`;
+    return this.row ? 'Nothing planned yet.' : '';
   }
 
   /** From the opens and clicks we already have; no AI. */

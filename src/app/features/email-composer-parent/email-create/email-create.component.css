@@ -899,3 +899,13 @@
   background: var(--t-yellow) !important;
   color: var(--t-yellow-fg) !important;
 }
+
+/* Angle (Ty, 2026-12-02): who this person is to you; the AI rewrite writes for it. */
+.recipients__angle { align-items: flex-start; }
+.recipients__label { font-weight: 600; color: var(--muted); padding-top: 6px; }
+.angle { display: grid; gap: 8px; }
+.angle__pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.angle__pill { height: 30px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.angle__pill.is-on { background: var(--blue); color: #fff; }
+.angle__pill:disabled { opacity: .6; cursor: default; }
+.angle__note { width: 100%; height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--surface2); background: transparent; color: var(--text); font: inherit; font-size: 13px; }

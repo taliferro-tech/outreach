@@ -102,6 +102,17 @@ export class EmailCreateComponent extends TopDogComponent implements OnInit, OnD
   userSubscription!: import( 'rxjs' ).Subscription;
 
   private _selectedContact: Contact | null = null;
+  /**
+   * The recipient's angle (Ty, 2026-12-02): shown and set here, saved on the contact, so
+   * "rewrite it" writes for an investor, a client or a partner (backend emailDrafting contactAngleLine).
+   */
+  readonly angleOptions: ReadonlyArray<{ key: string; label: string; }> = [
+    { key: 'client', label: 'Client' }, { key: 'investor', label: 'Investor' }, { key: 'partner', label: 'Partner' },
+    { key: 'referral', label: 'Referral' }, { key: 'advisor', label: 'Advisor' }, { key: 'vendor', label: 'Vendor' },
+    { key: 'hire', label: 'Hire' }, { key: 'press', label: 'Press' }, { key: 'other', label: 'Other' },
+  ];
+  angleSaving = false;
+  angleError = '';
   sender!: Contact;
   selectedTemplate = 'template';
   contact!: Contact;
@@ -2057,12 +2068,60 @@ export class EmailCreateComponent extends TopDogComponent implements OnInit, OnD
 
 
 
+  /** Saves the recipient's angle on their contact. */
+  async setAngle ( key: string ): Promise<void> {
+    const contact = this.selectedContact;
+    const id = String( contact?.id || '' ).trim();
+    if ( !contact || !id || !this.tenantId || this.angleSaving ) return;
+    const angle = contact.angle === key ? '' : key;
+    this.angleSaving = true;
+    this.angleError = '';
+    try {
+      await this.dataService.updateContact( this.tenantId, id, { angle } as Partial<Contact> );
+      this.selectedContact = { ...contact, angle };
+    } catch {
+      this.angleError = 'Couldn’t save the angle. Try again.';
+    } finally {
+      this.angleSaving = false;
+    }
+  }
+
+  /** Saves the note on the angle ("met at TCV; wants the contract math"). */
+  async saveAngleNote ( value: string ): Promise<void> {
+    const contact = this.selectedContact;
+    const id = String( contact?.id || '' ).trim();
+    const angleNote = String( value || '' ).trim().slice( 0, 300 );
+    if ( !contact || !id || !this.tenantId || angleNote === String( contact.angleNote || '' ) ) return;
+    try {
+      await this.dataService.updateContact( this.tenantId, id, { angleNote } as Partial<Contact> );
+      this.selectedContact = { ...contact, angleNote };
+    } catch {
+      this.angleError = 'Couldn’t save the note. Try again.';
+    }
+  }
+
   public get selectedContact (): Contact | null {
     return this._selectedContact;
   }
   public set selectedContact ( value: Contact | null ) {
     this._selectedContact = value;
     this.publishPageContext();
+    void this.fillAngle( value );
+  }
+
+  private angleFilledFor = '';
+
+  /** A handoff's contact can come without its angle: read it from the saved contact once. */
+  private async fillAngle ( value: Contact | null ): Promise<void> {
+    const id = String( value?.id || '' ).trim();
+    if ( !value || !id || value.angle !== undefined || this.angleFilledFor === id || !this.tenantId ) return;
+    this.angleFilledFor = id;
+    try {
+      const saved = await this.dataService.getContact( this.tenantId, id );
+      if ( saved && String( this._selectedContact?.id || '' ) === id ) {
+        this._selectedContact = { ...this._selectedContact!, angle: saved.angle || '', angleNote: saved.angleNote || '' };
+      }
+    } catch { /* the field just starts empty */ }
   }
 
   private publishPageContext (): void {
