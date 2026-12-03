@@ -19,7 +19,6 @@ describe( 'Composer editor: Aaron email', () => {
     cy.get( canvas ).should( 'contain', 'Hi Aaron' );
     cy.wait( 4000 );
     cy.get( canvas ).should( 'contain', 'Hi Aaron' ).and( 'contain', 'Thanks for considering it' );
-    cy.get( canvas ).then( ( $el ) => cy.writeFile( 'cypress/tmp-aaron-1.html', $el[0].innerHTML ) );
   } );
 
   it( 'paste with VS Code highlighting stays', () => {
@@ -32,7 +31,6 @@ describe( 'Composer editor: Aaron email', () => {
     cy.get( canvas ).click().type( 'hello there{enter}' );
     cy.fixture( 'pasted-email-aaron.html' ).then( ( s: string ) => paste( s ) );
     cy.wait( 4000 );
-    cy.get( canvas ).then( ( $el ) => cy.writeFile( 'cypress/tmp-aaron-3.html', $el[0].innerHTML ) );
     cy.get( canvas ).should( 'contain', 'Hi Aaron' );
   } );
 } );
